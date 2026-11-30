@@ -152,11 +152,14 @@ Requisitos:
   - trigger en BD que valide transiciones y congele la cabecera fuera de `draft` (ver 3.2);
   - e2e del flujo crear/editar/borrar cuando haya Playwright (Feature 9).
 
-### Feature 4 · Facturas ⏳
+### Feature 4 · Facturas 🟡
 - **Numeración correlativa por serie y año** (`2026-0001`), **sin huecos**: la función de Postgres `issue_invoice(id)` (ver D-B1).
 - **Estados guardados:** `draft | issued | paid`. **"Vencida" se calcula:** `issued` y `due_date < hoy` (ver D-B4).
 - **Bloqueo de edición** una vez emitida, con triggers en la BD (ver D-B3).
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
+- **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** editable en borrador, por defecto emisión + 30 días (D-B24).
+- **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
+- **Subtareas:** ⏳ 4.1 dominio · ⏳ 4.2 migración · ⏳ 4.3 Server Actions · ⏳ 4.4 interfaz.
 
 ### Feature 5 · PDF de factura ⏳
 - Route Handler que genera el PDF descargable, con los datos del emisor (`business_profiles`) y del cliente (snapshot).
@@ -221,7 +224,7 @@ Requisitos:
 - **D-B0 · El modelo se crea por features.** Cada feature añade solo las tablas y columnas que necesita, en su propia migración.
 - **D-B1 · Numeración sin huecos.**
   - Los borradores **no tienen número**.
-  - Al emitir, `issue_invoice(id)` hace en **una transacción** `insert into invoice_counters … on conflict do update set last_number = last_number + 1 returning`. La fila del contador queda bloqueada: dos emisiones simultáneas se ponen en cola. Si algo falla, se deshace todo.
+  - Al emitir, `issue_invoice(id)` hace en **una transacción** `insert into document_counters … on conflict do update set last_number = last_number + 1 returning`. La fila del contador queda bloqueada: dos emisiones simultáneas se ponen en cola. Si algo falla, se deshace todo.
   - Además, `unique (user_id, series, year, number)`.
   - Descartados:
     - `sequence`: deja huecos si una transacción falla;
@@ -278,6 +281,13 @@ Requisitos:
 - **D-B22 · Formularios con líneas dinámicas: campos controlados y envío con `preventDefault` + `startTransition(formAction)`.**
   - **Por qué:** React 19 resetea los formularios tras una action. Así se evita y, si el servidor devuelve errores, el editor carga `state.values`. Se mantiene `action={formAction}` como respaldo sin JS.
   - Las keys de las líneas son `line-N` con un contador que solo crece, no el índice.
+- **D-B23 · La fecha de emisión la pone `issue_invoice()` con la fecha de hoy y no se puede elegir.**
+  - **Por qué:** el orden de los números debe coincidir con el de las fechas. Si se pudiera elegir, la `2026-0005` podría quedar con una fecha anterior a la `2026-0004`.
+- **D-B24 · `due_date` editable en el borrador; por defecto, emisión + 30 días.**
+- **D-B25 · Una factura por presupuesto (`unique` en `quote_id`), solo desde presupuestos aceptados.** También se pueden crear facturas sin presupuesto.
+  - **Por qué:** la facturación parcial (por hitos o anticipos) es real, pero complica el MVP. Se muestra el aviso "Facturación parcial: próximamente" para dejar claro que se conoce el caso (decisión del usuario). Si se borra el borrador, el presupuesto se puede volver a convertir.
+- **D-B26 · "Cobrada" es definitivo en el MVP** (no hay vuelta a `issued`), así el trigger de bloqueo queda más simple.
+- **D-B1 corregida:** la numeración usa la tabla genérica `document_counters` (D-B16), no una `invoice_counters` aparte.
 
 ### C. Infraestructura
 - **D-C1 · Funciones de Vercel en `arn1` (Estocolmo)**, junto a Supabase (`eu-north-1`), fijadas en `vercel.json`.
@@ -317,8 +327,8 @@ Requisitos:
 4. ✅ `server-only` importado en `session.ts` (el build falla si un componente cliente lo importa) y regla `@typescript-eslint/no-unused-vars` con el patrón `^_` en `eslint.config.mjs` (el prefijo `_` = "no usado a propósito").
 5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
-8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal está pendiente de commit).
-9. ⏳ **Feature 4 (Facturas):** siguiente. Planificar con el usuario antes de delegar; reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
+8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
+9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B26 tomadas con el usuario; siguiente la 4.1 (dominio); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
@@ -330,6 +340,7 @@ Requisitos:
   - Verifactu/TicketBAI;
   - envío por email;
   - pagos parciales;
+  - facturación parcial de un presupuesto (hay un aviso de "próximamente", D-B25);
   - facturas recurrentes;
   - multiempresa.
 - **Gemini, plan gratuito:** los datos pueden usarse para mejorar los productos de Google. En la demo solo hay datos ficticios.
