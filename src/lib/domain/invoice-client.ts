@@ -1,11 +1,6 @@
-import { z } from "zod";
 import { PAYMENT_TERMS_MAX, PAYMENT_TERMS_MIN } from "./invoice";
+import { clientSnapshotSchema } from "./invoice-snapshot";
 import type { InvoiceStatus } from "./invoice-status";
-
-const clientSnapshotSchema = z.object({
-  name: z.string().trim().min(1),
-  tax_id: z.string(),
-});
 
 export type CurrentClient = {
   name: string;
