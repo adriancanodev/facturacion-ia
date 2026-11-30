@@ -159,7 +159,7 @@ Requisitos:
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
 - **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** = emisión + plazo en días guardado en el borrador (D-B24).
 - **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
-- **Subtareas:** ✅ 4.1 dominio · ⏳ 4.2 migración · ⏳ 4.3 Server Actions · ⏳ 4.4 interfaz.
+- **Subtareas:** ✅ 4.1 dominio · 🟡 4.2 migración (D-B27 a D-B32) · ⏳ 4.3 Server Actions · ⏳ 4.4 interfaz.
 - ✅ **4.1a Refactor: lo común a `document-*`** (aprobada por `testing` en la vuelta 1; 490 tests, antes 454):
   - `document-totals` (`computeDocumentTotals`, `VAT_RATES`…), `document-lines` (Zod: `documentLineSchema`, `documentLinesField(messages)`, `irpfRateField`, `notesField`, `addAmountRangeIssues`, `formDataToDocumentLines`), `document-form` (valores de línea, `groupDocumentIssues(issues, n, headerFields)`, `rawLinesToFormValues`, `storedLinesToFormValues`), `document-irpf`, `document-live-totals` (entrada `{ irpf_rate, lines }`) y `document-summary`;
   - los mensajes que nombran el documento se pasan al construir el esquema (`QUOTE_MESSAGES` en `quote.ts`); `quote-*` solo conserva la cabecera, los estados y el esquema compuesto;
@@ -304,6 +304,20 @@ Requisitos:
   - **Por qué:** la facturación parcial (por hitos o anticipos) es real, pero complica el MVP. Se muestra el aviso "Facturación parcial: próximamente" para dejar claro que se conoce el caso (decisión del usuario). Si se borra el borrador, el presupuesto se puede volver a convertir.
 - **D-B26 · "Cobrada" es definitivo en el MVP** (no hay vuelta a `issued`), así el trigger de bloqueo queda más simple.
 - **D-B1 corregida:** la numeración usa la tabla genérica `document_counters` (D-B16), no una `invoice_counters` aparte.
+- **D-B27 · Número de factura `2026-0001` guardado como texto, con la serie interna `F` en `document_counters`.** Es `null` en el borrador y lleva `unique (user_id, number)`.
+  - **Por qué:** es coherente con `quotes.number` (`P-2026-0001`); la serie `F` separa el contador del de los presupuestos. Descartado: año y número como enteros (ordenan mejor, pero rompen la coherencia y el límite de 9.999 al año no es un problema real).
+- **D-B28 · La fecha de emisión se calcula en hora de Madrid en SQL: `(now() at time zone 'Europe/Madrid')::date`.**
+  - **Por qué:** `current_date` en Supabase es UTC. El 1 de enero a las 00:30 en Madrid, la factura saldría con fecha y número del año anterior. Es la misma zona que `BUSINESS_TIME_ZONE` del dominio.
+- **D-B29 · Bloqueo de facturas en tres capas (desarrolla D-B3):**
+  1. Permisos por columna: `authenticated` solo puede hacer `UPDATE` en las columnas editables del borrador; nunca en `status`, `number`, `issue_date`, `due_date` ni en los snapshots.
+  2. Las transiciones solo se hacen con funciones `security definer`: `issue_invoice(id)` y `mark_invoice_paid(id)`.
+  3. Triggers como última barrera: fuera de `draft` solo se permite `issued → paid`; las líneas no cambian; solo se borran los borradores. El `insert` exige `status = 'draft'` y `number` nulo.
+  - **Por qué:** con las políticas de siempre, un `UPDATE` directo por PostgREST podría poner `status = 'issued'` con un número inventado. Los permisos cierran el camino fácil y los triggers protegen aunque mañana se añada una política mal hecha.
+- **D-B30 · `issuer_snapshot jsonb` además de `client_snapshot` (amplía D-B5).** Al emitir se copian los datos de `business_profiles`. El PDF lee solo los snapshots.
+  - **Por qué:** si el emisor cambia su dirección fiscal, una factura emitida debe conservar los datos que tenía.
+- **D-B31 · `save_invoice()` como `save_quote()` (invoker, 1–100 líneas, `invoice_not_editable`), `quote_id` con FK compuesta a `quotes` y `unique`, y `check (payment_terms_days between 0 and 120)`.**
+  - **Por qué:** el límite de líneas en SQL cierra el hueco de un presupuesto manipulado por PostgREST (4.1b); la FK compuesta, por D-B19.
+- **D-B32 · Seed de facturas:** una cobrada, una emitida en plazo, una vencida (correlativas, con fechas relativas a hoy en hora de Madrid y numeradas con el año de cada fecha) y un borrador convertido desde P-0001.
 
 ### C. Infraestructura
 - **D-C1 · Funciones de Vercel en `arn1` (Estocolmo)**, junto a Supabase (`eu-north-1`), fijadas en `vercel.json`.
@@ -344,7 +358,7 @@ Requisitos:
 5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
-9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B26 tomadas con el usuario; 4.1 (dominio) hecha; siguiente la 4.2 (migración); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
+9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) hecha; 4.2 (migración) en curso; reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
