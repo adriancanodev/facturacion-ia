@@ -152,14 +152,14 @@ Requisitos:
   - trigger en BD que valide transiciones y congele la cabecera fuera de `draft` (ver 3.2);
   - e2e del flujo crear/editar/borrar cuando haya Playwright (Feature 9).
 
-### Feature 4 · Facturas 🟡
+### Feature 4 · Facturas ✅
 - **Numeración correlativa por serie y año** (`2026-0001`), **sin huecos**: la función de Postgres `issue_invoice(id)` (ver D-B1).
 - **Estados guardados:** `draft | issued | paid`. **"Vencida" se calcula:** `issued` y `due_date < hoy` (ver D-B4).
 - **Bloqueo de edición** una vez emitida, con triggers en la BD (ver D-B3).
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
 - **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** = emisión + plazo en días guardado en el borrador (D-B24).
 - **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
-- **Subtareas:** ✅ 4.1 dominio · ✅ 4.2 migración (D-B27 a D-B32; aplicada en remoto, commit `5c2fd75`) · ✅ 4.3 Server Actions · ✅ 4.4 interfaz (✅ 4.4a refactor del editor · ✅ 4.4b listado, ficha y botones · ✅ 4.4c editor y "Crear factura" desde presupuesto). Pendiente: la verificación manual del flujo completo por parte del usuario.
+- **Subtareas:** ✅ 4.1 dominio · ✅ 4.2 migración (D-B27 a D-B32; aplicada en remoto, commit `5c2fd75`) · ✅ 4.3 Server Actions · ✅ 4.4 interfaz (✅ 4.4a refactor del editor · ✅ 4.4b listado, ficha y botones · ✅ 4.4c editor y "Crear factura" desde presupuesto). Verificada a mano por el usuario (commit `3f70bdc`).
 - ✅ **4.1a Refactor: lo común a `document-*`** (aprobada por `testing` en la vuelta 1; 490 tests, antes 454):
   - `document-totals` (`computeDocumentTotals`, `VAT_RATES`…), `document-lines` (Zod: `documentLineSchema`, `documentLinesField(messages)`, `irpfRateField`, `notesField`, `addAmountRangeIssues`, `formDataToDocumentLines`), `document-form` (valores de línea, `groupDocumentIssues(issues, n, headerFields)`, `rawLinesToFormValues`, `storedLinesToFormValues`), `document-irpf`, `document-live-totals` (entrada `{ irpf_rate, lines }`) y `document-summary`;
   - los mensajes que nombran el documento se pasan al construir el esquema (`QUOTE_MESSAGES` en `quote.ts`); `quote-*` solo conserva la cabecera, los estados y el esquema compuesto;
@@ -200,7 +200,7 @@ Requisitos:
   - `components/invoices/`: `InvoiceStatusBadge` e `InvoiceActions` (Emitir, Marcar como cobrada y Borrar, con `ConfirmDialog`; `key={status}` para que se monte de nuevo tras el cambio). Los botones dependen del estado guardado, así que una vencida muestra "Marcar como cobrada". "Facturas" está en la navegación;
   - mejoras posibles: extraer a `components/documents/` lo duplicado con presupuestos (badge, `ConfirmActionButton`, tabla de líneas, resumen); mover el foco al `h1` después de emitir o cobrar; `overflow-x-auto` en la navegación (a 360 px cabe muy justa); `error.tsx` en `(app)`; no pedir el join `clients` en emitidas.
 
-### Feature 5 · PDF de factura ⏳
+### Feature 5 · PDF de factura 🟡
 - Route Handler que genera el PDF descargable, con los datos del emisor (`business_profiles`) y del cliente (snapshot).
 
 ### Feature 6 · Panel ⏳
@@ -387,7 +387,8 @@ Requisitos:
 5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
-9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) y 4.2 (migración, aplicada) hechas; 4.3 (Server Actions) hecha; 4.4 (interfaz: 4.4a, 4.4b y 4.4c) hecha; pendiente la verificación manual del usuario antes de dar la feature por cerrada; reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
+9. ✅ **Feature 4 (Facturas)** terminada y verificada por el usuario (4.1 a 4.4c; último commit `3f70bdc`).
+10. 🟡 **Feature 5 (PDF de factura):** en planificación con el usuario.
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
