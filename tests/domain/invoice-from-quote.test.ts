@@ -5,6 +5,8 @@ import { invoiceInputSchema } from "@/lib/domain/invoice";
 import {
   canConvertToInvoice,
   quoteToInvoiceDraft,
+  validateInvoiceDraft,
+  type InvoiceDraftFromQuote,
   type QuoteForInvoice,
 } from "@/lib/domain/invoice-from-quote";
 import { QUOTE_STATUSES, type QuoteStatus } from "@/lib/domain/quote-status";
@@ -131,5 +133,131 @@ describe("quoteToInvoiceDraft", () => {
       lines: [{ position: 0, description: "X", quantity: 1, unit_price: 1.005, vat_rate: 21 }],
     };
     expect(() => quoteToInvoiceDraft(corrupt)).toThrow(RangeError);
+  });
+});
+
+describe("validateInvoiceDraft", () => {
+  function draftOf(quote: QuoteForInvoice): InvoiceDraftFromQuote {
+    const result = quoteToInvoiceDraft(quote);
+    if (!result.ok) throw new Error("debería convertirse");
+    return result.draft;
+  }
+
+  function line(position: number, description = `Línea ${position}`) {
+    return { position, description, quantity: 1, unit_price: 10, vat_rate: 21 };
+  }
+
+  it("un borrador correcto pasa y conserva quote_id, líneas e importes", () => {
+    const draft = draftOf(acceptedQuote);
+    const result = validateInvoiceDraft(draft);
+    if (!result.ok) throw new Error("debería ser válido");
+
+    expect(result.draft.quote_id).toBe(QUOTE_ID);
+    expect(result.draft.lines).toEqual(draft.lines);
+    expect(result.draft.irpf_rate).toBe(1500);
+    expect(result.draft.payment_terms_days).toBe(30);
+    expect(computeDocumentTotals(result.draft.lines, result.draft.irpf_rate).subtotal).toBe(92246);
+  });
+
+  it("recorta las notas como el formulario y convierte las vacías en null", () => {
+    const trimmed = validateInvoiceDraft(draftOf(acceptedQuote));
+    if (!trimmed.ok) throw new Error("debería ser válido");
+    expect(trimmed.draft.notes).toBe("Validez de 30 días.");
+
+    const blank = validateInvoiceDraft(draftOf({ ...acceptedQuote, notes: "   " }));
+    if (!blank.ok) throw new Error("debería ser válido");
+    expect(blank.draft.notes).toBeNull();
+
+    const none = validateInvoiceDraft(draftOf({ ...acceptedQuote, notes: null }));
+    if (!none.ok) throw new Error("debería ser válido");
+    expect(none.draft.notes).toBeNull();
+  });
+
+  it("acepta IRPF 0 y precios 0", () => {
+    const result = validateInvoiceDraft(
+      draftOf({
+        ...acceptedQuote,
+        irpf_rate: 0,
+        lines: [{ position: 0, description: "Gratis", quantity: 1, unit_price: 0, vat_rate: 0 }],
+      }),
+    );
+    if (!result.ok) throw new Error("debería ser válido");
+    expect(result.draft.irpf_rate).toBe(0);
+    expect(result.draft.lines[0].unit_price_cents).toBe(0);
+  });
+
+  it("acepta IRPF con decimales (7,5 %)", () => {
+    const result = validateInvoiceDraft(draftOf({ ...acceptedQuote, irpf_rate: 7.5 }));
+    if (!result.ok) throw new Error("debería ser válido");
+    expect(result.draft.irpf_rate).toBe(750);
+  });
+
+  it("acepta exactamente 1 y 100 líneas", () => {
+    const one = validateInvoiceDraft(draftOf({ ...acceptedQuote, lines: [line(0)] }));
+    expect(one.ok).toBe(true);
+
+    const hundred = Array.from({ length: 100 }, (_, index) => line(index));
+    expect(validateInvoiceDraft(draftOf({ ...acceptedQuote, lines: hundred })).ok).toBe(true);
+  });
+
+  it("rechaza un presupuesto sin líneas", () => {
+    const result = validateInvoiceDraft(draftOf({ ...acceptedQuote, lines: [] }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.some((issue) => issue.path?.[0] === "lines")).toBe(true);
+  });
+
+  it("rechaza un presupuesto con más de 100 líneas", () => {
+    const lines = Array.from({ length: 101 }, (_, index) => line(index));
+    const result = validateInvoiceDraft(draftOf({ ...acceptedQuote, lines }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map((issue) => issue.message)).toContain(
+      "Una factura puede tener como máximo 100 líneas.",
+    );
+  });
+
+  it("rechaza una descripción en blanco", () => {
+    const result = validateInvoiceDraft(
+      draftOf({ ...acceptedQuote, lines: [line(0), line(1, "   ")] }),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues[0].path).toEqual(["lines", 1, "description"]);
+  });
+
+  it("rechaza un total que no cabe en numeric(12,2)", () => {
+    const huge = {
+      position: 0,
+      description: "Enorme",
+      quantity: 9999999999.99,
+      unit_price: 9999999999.99,
+      vat_rate: 21,
+    };
+    const result = validateInvoiceDraft(draftOf({ ...acceptedQuote, lines: [huge] }));
+    expect(result.ok).toBe(false);
+  });
+
+  it("rechaza si la suma de líneas válidas desborda el total", () => {
+    const big = (position: number) => ({
+      position,
+      description: "Grande",
+      quantity: 1,
+      unit_price: 9999999999.99,
+      vat_rate: 21,
+    });
+    const result = validateInvoiceDraft(draftOf({ ...acceptedQuote, lines: [big(0), big(1)] }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map((issue) => issue.message)).toContain(
+      "El total de la factura es demasiado grande.",
+    );
+  });
+
+  it("no modifica el borrador de entrada", () => {
+    const draft = draftOf(acceptedQuote);
+    const before = structuredClone(draft);
+    validateInvoiceDraft(draft);
+    expect(draft).toEqual(before);
   });
 });

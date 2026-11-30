@@ -104,6 +104,131 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_lines: {
+        Row: {
+          base: number
+          created_at: string
+          description: string
+          id: string
+          invoice_id: string
+          position: number
+          quantity: number
+          unit_price: number
+          vat_rate: number
+        }
+        Insert: {
+          base: number
+          created_at?: string
+          description: string
+          id?: string
+          invoice_id: string
+          position: number
+          quantity: number
+          unit_price: number
+          vat_rate: number
+        }
+        Update: {
+          base?: number
+          created_at?: string
+          description?: string
+          id?: string
+          invoice_id?: string
+          position?: number
+          quantity?: number
+          unit_price?: number
+          vat_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          client_id: string
+          client_snapshot: Json | null
+          created_at: string
+          due_date: string | null
+          id: string
+          irpf_rate: number
+          irpf_total: number
+          issue_date: string | null
+          issuer_snapshot: Json | null
+          notes: string | null
+          number: string | null
+          payment_terms_days: number
+          quote_id: string | null
+          status: string
+          subtotal: number
+          total: number
+          updated_at: string
+          user_id: string
+          vat_total: number
+        }
+        Insert: {
+          client_id: string
+          client_snapshot?: Json | null
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          irpf_rate?: number
+          irpf_total: number
+          issue_date?: string | null
+          issuer_snapshot?: Json | null
+          notes?: string | null
+          number?: string | null
+          payment_terms_days?: number
+          quote_id?: string | null
+          status?: string
+          subtotal: number
+          total: number
+          updated_at?: string
+          user_id?: string
+          vat_total: number
+        }
+        Update: {
+          client_id?: string
+          client_snapshot?: Json | null
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          irpf_rate?: number
+          irpf_total?: number
+          issue_date?: string | null
+          issuer_snapshot?: Json | null
+          notes?: string | null
+          number?: string | null
+          payment_terms_days?: number
+          quote_id?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id?: string
+          vat_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_client_id_user_id_fkey"
+            columns: ["client_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "invoices_quote_id_user_id_fkey"
+            columns: ["quote_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       quote_lines: {
         Row: {
           base: number
@@ -216,6 +341,24 @@ export type Database = {
     }
     Functions: {
       delete_my_demo_account: { Args: never; Returns: undefined }
+      issue_invoice: { Args: { p_id: string }; Returns: string }
+      mark_invoice_paid: { Args: { p_id: string }; Returns: undefined }
+      save_invoice: {
+        Args: {
+          p_client_id: string
+          p_invoice_id: string
+          p_irpf_rate: number
+          p_irpf_total: number
+          p_lines: Json
+          p_notes: string
+          p_payment_terms_days: number
+          p_quote_id: string
+          p_subtotal: number
+          p_total: number
+          p_vat_total: number
+        }
+        Returns: string
+      }
       save_quote: {
         Args: {
           p_client_id: string

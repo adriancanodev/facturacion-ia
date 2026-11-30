@@ -1,6 +1,16 @@
-import { numericToHundredths, type StoredDocumentLine } from "./document-form";
+import {
+  hundredthsToCompactText,
+  numericToHundredths,
+  type StoredDocumentLine,
+  type ValidationIssue,
+} from "./document-form";
 import { isVatRate, type VatRate } from "./document-totals";
-import { DEFAULT_PAYMENT_TERMS_DAYS, type InvoiceInput } from "./invoice";
+import {
+  DEFAULT_PAYMENT_TERMS_DAYS,
+  invoiceInputSchema,
+  type InvoiceFormData,
+  type InvoiceInput,
+} from "./invoice";
 import type { QuoteStatus } from "./quote-status";
 
 export function canConvertToInvoice(quoteStatus: QuoteStatus): boolean {
@@ -54,4 +64,29 @@ export function quoteToInvoiceDraft(quote: QuoteForInvoice): QuoteToInvoiceResul
       lines,
     },
   };
+}
+
+export type InvoiceDraftValidation =
+  | { ok: true; draft: InvoiceDraftFromQuote }
+  | { ok: false; issues: ValidationIssue[] };
+
+function draftToFormData(draft: InvoiceDraftFromQuote): InvoiceFormData {
+  return {
+    client_id: draft.client_id,
+    payment_terms_days: String(draft.payment_terms_days),
+    irpf_rate: hundredthsToCompactText(draft.irpf_rate),
+    notes: draft.notes ?? undefined,
+    lines: draft.lines.map((line) => ({
+      description: line.description,
+      quantity: hundredthsToCompactText(line.quantity_hundredths),
+      unit_price: hundredthsToCompactText(line.unit_price_cents),
+      vat_rate: String(line.vat_rate),
+    })),
+  };
+}
+
+export function validateInvoiceDraft(draft: InvoiceDraftFromQuote): InvoiceDraftValidation {
+  const parsed = invoiceInputSchema.safeParse(draftToFormData(draft));
+  if (!parsed.success) return { ok: false, issues: parsed.error.issues };
+  return { ok: true, draft: { ...parsed.data, quote_id: draft.quote_id } };
 }

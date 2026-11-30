@@ -159,7 +159,7 @@ Requisitos:
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
 - **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** = emisión + plazo en días guardado en el borrador (D-B24).
 - **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
-- **Subtareas:** ✅ 4.1 dominio · 🟡 4.2 migración (D-B27 a D-B32) · ⏳ 4.3 Server Actions · ⏳ 4.4 interfaz.
+- **Subtareas:** ✅ 4.1 dominio · ✅ 4.2 migración (D-B27 a D-B32; aplicada en remoto, commit `5c2fd75`) · ✅ 4.3 Server Actions · ⏳ 4.4 interfaz.
 - ✅ **4.1a Refactor: lo común a `document-*`** (aprobada por `testing` en la vuelta 1; 490 tests, antes 454):
   - `document-totals` (`computeDocumentTotals`, `VAT_RATES`…), `document-lines` (Zod: `documentLineSchema`, `documentLinesField(messages)`, `irpfRateField`, `notesField`, `addAmountRangeIssues`, `formDataToDocumentLines`), `document-form` (valores de línea, `groupDocumentIssues(issues, n, headerFields)`, `rawLinesToFormValues`, `storedLinesToFormValues`), `document-irpf`, `document-live-totals` (entrada `{ irpf_rate, lines }`) y `document-summary`;
   - los mensajes que nombran el documento se pasan al construir el esquema (`QUOTE_MESSAGES` en `quote.ts`); `quote-*` solo conserva la cabecera, los estados y el esquema compuesto;
@@ -174,6 +174,13 @@ Requisitos:
   - **Para la 4.2:** `check (payment_terms_days between 0 and 120)`; `due_date = issue_date + payment_terms_days` en `issue_invoice()`; `save_invoice()` exige entre 1 y 100 líneas, como `save_quote()`.
   - **Para la 4.3:** la conversión no revalida, y un usuario puede dejar su propio presupuesto con 0 o más de 100 líneas o descripciones vacías mediante PostgREST antes de aceptarlo. La acción debe comprobar el borrador (líneas y `findAmountRangeIssue`) antes de guardar; traducir `quote_not_accepted` y el `unique (quote_id)` ("Este presupuesto ya tiene factura").
   - **Para la 4.4:** "hoy sería…" = `dueDateFromTerms(isoDateInTimeZone(new Date(), BUSINESS_TIME_ZONE), plazo)`, solo con un plazo válido.
+- ✅ **4.3 Server Actions** (aprobada por `testing` en la vuelta 1; 678 tests, antes 644). Tipos regenerados con las facturas:
+  - `src/lib/invoices/actions.ts`: `createInvoiceAction`, `updateInvoiceAction`, `createInvoiceFromQuoteAction`, `issueInvoiceAction`, `markInvoicePaidAction` y `deleteInvoiceAction`. Las de botón tienen la firma `(id, _prev, _fd)` para usarlas con `.bind` + `useActionState`. `src/lib/invoices/types.ts` contiene los estados e `invoiceFormStateFromRows`;
+  - `domain/invoice-errors.ts`: `classifyInvoiceError` traduce los 12 códigos P0001, el 23505 de `invoices_quote_id_key` (→ "ya tiene factura") y el 23503 de `invoices_client_id_user_id_fkey`; un error desconocido muestra un mensaje genérico;
+  - `validateInvoiceDraft` (en `invoice-from-quote.ts`) revalida el borrador convertido con `invoiceInputSchema` antes de guardarlo;
+  - emitir y cobrar llaman al RPC sin lectura previa; borrar lee el estado y hace el delete con `.eq("status","draft")`;
+  - **Para la 4.4:** las rutas son `/facturas` y `/facturas/[id]`; "Completa los datos de tu empresa antes de emitir" va sin enlace (no hay página de perfil);
+  - mejoras posibles: distinguir "no existe" de "ya emitida" en `update` (también pasa en presupuestos); que `quotes/actions.ts` use un clasificador como `invoice-errors` (o uno genérico `document-errors`).
 
 ### Feature 5 · PDF de factura ⏳
 - Route Handler que genera el PDF descargable, con los datos del emisor (`business_profiles`) y del cliente (snapshot).
@@ -358,7 +365,7 @@ Requisitos:
 5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
-9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) hecha; 4.2 (migración) en curso; reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
+9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) y 4.2 (migración, aplicada) hechas; 4.3 (Server Actions) hecha; siguiente 4.4 (interfaz); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
