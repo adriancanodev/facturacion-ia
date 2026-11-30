@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", segment: "dashboard", label: "Panel" },
   { href: "/clientes", segment: "clientes", label: "Clientes" },
   { href: "/presupuestos", segment: "presupuestos", label: "Presupuestos" },
+  { href: "/facturas", segment: "facturas", label: "Facturas" },
 ] as const;
 
 const navLinkClassName =

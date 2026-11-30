@@ -159,7 +159,7 @@ Requisitos:
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
 - **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** = emisión + plazo en días guardado en el borrador (D-B24).
 - **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
-- **Subtareas:** ✅ 4.1 dominio · ✅ 4.2 migración (D-B27 a D-B32; aplicada en remoto, commit `5c2fd75`) · ✅ 4.3 Server Actions · 🟡 4.4 interfaz (✅ 4.4a refactor del editor · ⏳ 4.4b listado, ficha y botones · ⏳ 4.4c editor y "Crear factura" desde presupuesto).
+- **Subtareas:** ✅ 4.1 dominio · ✅ 4.2 migración (D-B27 a D-B32; aplicada en remoto, commit `5c2fd75`) · ✅ 4.3 Server Actions · 🟡 4.4 interfaz (✅ 4.4a refactor del editor · ✅ 4.4b listado, ficha y botones · ⏳ 4.4c editor y "Crear factura" desde presupuesto).
 - ✅ **4.1a Refactor: lo común a `document-*`** (aprobada por `testing` en la vuelta 1; 490 tests, antes 454):
   - `document-totals` (`computeDocumentTotals`, `VAT_RATES`…), `document-lines` (Zod: `documentLineSchema`, `documentLinesField(messages)`, `irpfRateField`, `notesField`, `addAmountRangeIssues`, `formDataToDocumentLines`), `document-form` (valores de línea, `groupDocumentIssues(issues, n, headerFields)`, `rawLinesToFormValues`, `storedLinesToFormValues`), `document-irpf`, `document-live-totals` (entrada `{ irpf_rate, lines }`) y `document-summary`;
   - los mensajes que nombran el documento se pasan al construir el esquema (`QUOTE_MESSAGES` en `quote.ts`); `quote-*` solo conserva la cabecera, los estados y el esquema compuesto;
@@ -187,7 +187,13 @@ Requisitos:
   - en `quotes/quote-form/` quedan `quote-form.tsx` (wrapper fino) y `quote-header-fields.tsx`;
   - **Para la 4.4c:** `invoice-form.tsx` (`"use client"`), igual que `quote-form.tsx`, con `INVOICE_HEADER_FIELDS` y un `InvoiceHeaderFields` (cliente + plazo) que compone `IrpfRateField`/`NotesField`; se puede reutilizar `QuoteFormSkeleton`, que no nombra el documento;
   - mejoras posibles: `DOCUMENT_SHARED_HEADER_FIELDS` solo sirve para derivar el tipo; unificar el nombre del genérico (`Field`/`HeaderField`).
-- **Mejora posible · rutas centralizadas** (comentada con el usuario, no aplicada): hay unas 30 rutas escritas a mano (`QUOTES_PATH` está duplicada en dos actions, y hay `href` en páginas, `layout.tsx` y el proxy). Propuesta: `typedRoutes: true` (estable en Next 16; el build falla si un `<Link>` apunta a una ruta que no existe) más un módulo `src/lib/routes.ts` para `revalidatePath`/`redirect` y las URLs dinámicas. Conviene hacerlo antes de la 4.4b si se decide aplicarlo.
+- **Rutas centralizadas · descartada por el usuario** (las rutas siguen escritas a mano, como en el resto de la app): hay unas 30 rutas escritas a mano (`QUOTES_PATH` está duplicada en dos actions, y hay `href` en páginas, `layout.tsx` y el proxy). Propuesta: `typedRoutes: true` (estable en Next 16; el build falla si un `<Link>` apunta a una ruta que no existe) más un módulo `src/lib/routes.ts` para `revalidatePath`/`redirect` y las URLs dinámicas.
+- ✅ **4.4b Listado, ficha y botones** (aprobada por `testing` en la vuelta 1; 704 tests, antes 679):
+  - `/facturas` (tarjetas en móvil y tabla desde `md`): el orden se hace en SQL (`issue_date desc nulls first`, luego `number`, luego `created_at`), así que los borradores salen primero porque `invoices_issued_fields_check` deja `issue_date` en null solo en los borradores; "Vencida" usa `invoiceDisplayStatus` con la fecha de hoy en hora de Madrid;
+  - `/facturas/[id]`: el borrador muestra el plazo y la nota de "se asignan al emitir"; las emitidas y cobradas muestran las fechas y el cliente del snapshot; si hay presupuesto de origen, enlaza a él (join `quotes(number)`);
+  - `domain/invoice-client.ts`: `invoiceClientForDisplay` (borrador → cliente actual; emitida o cobrada → `client_snapshot` validado con Zod, con error si está corrupto, D-B21) y `formatPaymentTermsDays`;
+  - `components/invoices/`: `InvoiceStatusBadge` e `InvoiceActions` (Emitir, Marcar como cobrada y Borrar, con `ConfirmDialog`; `key={status}` para que se monte de nuevo tras el cambio). Los botones dependen del estado guardado, así que una vencida muestra "Marcar como cobrada". "Facturas" está en la navegación;
+  - mejoras posibles: extraer a `components/documents/` lo duplicado con presupuestos (badge, `ConfirmActionButton`, tabla de líneas, resumen); mover el foco al `h1` después de emitir o cobrar; `overflow-x-auto` en la navegación (a 360 px cabe muy justa); `error.tsx` en `(app)`; no pedir el join `clients` en emitidas.
 
 ### Feature 5 · PDF de factura ⏳
 - Route Handler que genera el PDF descargable, con los datos del emisor (`business_profiles`) y del cliente (snapshot).
@@ -376,7 +382,7 @@ Requisitos:
 5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
-9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) y 4.2 (migración, aplicada) hechas; 4.3 (Server Actions) hecha; 4.4 (interfaz) en curso: 4.4a (editor compartido, D-B33) hecha; siguiente 4.4b (listado, ficha y botones); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
+9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) y 4.2 (migración, aplicada) hechas; 4.3 (Server Actions) hecha; 4.4 (interfaz) en curso: 4.4a (editor compartido, D-B33) y 4.4b (listado, ficha y botones) hechas; siguiente 4.4c (editor y "Crear factura" desde presupuesto); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
