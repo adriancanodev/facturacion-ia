@@ -201,7 +201,22 @@ Requisitos:
   - mejoras posibles: extraer a `components/documents/` lo duplicado con presupuestos (badge, `ConfirmActionButton`, tabla de líneas, resumen); mover el foco al `h1` después de emitir o cobrar; `overflow-x-auto` en la navegación (a 360 px cabe muy justa); `error.tsx` en `(app)`; no pedir el join `clients` en emitidas.
 
 ### Feature 5 · PDF de factura 🟡
-- Route Handler que genera el PDF descargable, con los datos del emisor (`business_profiles`) y del cliente (snapshot).
+- Route Handler que genera el PDF descargable. Los datos del emisor y del cliente salen solo de los snapshots que se guardan al emitir (`issuer_snapshot` y `client_snapshot`, D-B30).
+- **Subtareas:** ✅ 5.1 dominio (`buildInvoicePdfData`) · ✅ 5.2 Route Handler `GET /facturas/[id]/pdf`, documento PDF y botón "Descargar PDF" en la ficha. Pendiente: la verificación manual del usuario.
+- Contenido mínimo legal (RD 1619/2012, art. 6): número, fecha de emisión, emisor y cliente (nombre, NIF y domicilio), líneas, base, tipo y cuota de IVA desglosados por tipo, IRPF y total. Además, vencimiento, notas y contacto si lo hay.
+- ✅ **5.1 Dominio del PDF** (aprobada por `testing` en la vuelta 1; 804 tests, antes 720):
+  - `invoice-pdf.ts`: `buildInvoicePdfData(invoice, lines)` → `{ ok: true, data } | { ok: false, error: "invoice_not_issued" }`. `data` lleva `fileName`, `title`, fechas DD/MM/AAAA, `issuer`/`client`, líneas e importes ya formateados, `totals` (`vatBreakdown` o null si no cuadra con lo guardado, el mismo criterio que la ficha; `irpf` null si el tipo es 0) y `notes`;
+  - un borrador → `{ ok: false }` (404 en la 5.2). Una emitida sin número, fechas o snapshots, o con un snapshot corrupto, lanza error (500), porque `invoices_issued_fields_check` lo hace imposible salvo corrupción (D-B21);
+  - `invoice-snapshot.ts`: esquemas Zod únicos para los dos snapshots, compartidos con `invoiceClientForDisplay`. `email`/`phone` vacíos o ausentes se convierten en null;
+  - `fileName` es seguro porque el número se valida con el mismo patrón que el check de la BD;
+  - **Para la 5.2:** seleccionar también `issuer_snapshot` y las líneas con `.order("position")`; el importe del IRPF ya viene en negativo (no anteponer "-"); `formatCents` usa U+00A0 antes del "€" (comprobar que la fuente lo pinta); "21 %" lleva un espacio normal (valorar U+00A0);
+  - mejora posible: `check (btrim(address) <> '')` en `clients`/`business_profiles` (con una dirección solo de espacios insertada por PostgREST, el listado de facturas de ese usuario fallaría).
+- ✅ **5.2 Route Handler, PDF y botón** (aprobada por `testing` en la vuelta 1; 804 tests):
+  - `@react-pdf/renderer` 4.9.2 (peer `react ^19`). `next.config.ts` no cambia, porque Next 16 ya lo incluye en la lista por defecto de `serverExternalPackages`;
+  - `components/invoices/invoice-pdf-document.tsx`: A4 con Helvetica. Solo pinta `InvoicePdfData`. Cabecera de tabla `fixed`, filas `wrap={false}` y pie "Página X de Y". Se evitan dos fallos de react-pdf 4.9 con `lineHeight` (comentados en el código). Comprobado con PDFs reales de 5, 62 y 100 líneas (tildes, ñ, € y NBSP correctos);
+  - `facturas/[id]/pdf/route.ts`: uuid → `requireUser()` → lecturas con RLS. Devuelve 404 si la factura no existe, es ajena o es un borrador, y 500 con un error de BD o un dato corrupto. Cabeceras `attachment; filename="factura-N.pdf"` y `private, no-store`;
+  - ficha: `<a href download>` "Descargar PDF" (no `<Link>`, para evitar el prefetch), solo en emitidas y cobradas;
+  - mejoras posibles: en un caso límite, la cabecera de la tabla podría salir sin filas si los totales caen solos en una página nueva; e2e de la descarga cuando haya Playwright.
 
 ### Feature 6 · Panel ⏳
 - Facturado en el mes y en el año, pendiente de cobro y facturas vencidas. Se calcula con `SUM(total)` sobre las cabeceras.
@@ -347,6 +362,11 @@ Requisitos:
 - **D-B33 · El editor de líneas se extrae a `src/components/documents/document-form/` antes de construir el de facturas (4.4a); cada documento conserva solo su cabecera.**
   - **Por qué:** aplica D-B18 también a la UI, igual que se hizo con el dominio en la 4.1a. Duplicar unas 900 líneas obligaría a arreglar cada fallo dos veces. Se hace en un paso aparte para comprobar que presupuestos no cambia.
   - Alternativa descartada: copiar el editor (más rápido ahora, pero con duplicación).
+- **D-B34 · PDF con `@react-pdf/renderer` en un Route Handler.**
+  - **Por qué:** el PDF se escribe con componentes JSX, en JavaScript puro y sin navegador, así que cabe en una función gratuita de Vercel. Toda la lógica (validar snapshots, desglose y nombre del archivo) va en el dominio para poder testearla.
+  - Alternativas descartadas: `pdf-lib`/`pdfkit` (dibujo por coordenadas; `pdfkit` tiene problemas de bundling de fuentes), Chrome headless (unos 50 MB y arranques en frío lentos) y `window.print()` (no lo genera el servidor).
+- **D-B35 · Solo hay PDF de facturas emitidas y cobradas; un borrador da 404.**
+  - **Por qué:** el PDF lee solo los snapshots (D-B30), y un borrador no tiene ni número ni snapshots. Una vista previa obligaría a mantener una segunda fuente de datos.
 
 ### C. Infraestructura
 - **D-C1 · Funciones de Vercel en `arn1` (Estocolmo)**, junto a Supabase (`eu-north-1`), fijadas en `vercel.json`.
@@ -388,7 +408,7 @@ Requisitos:
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
 9. ✅ **Feature 4 (Facturas)** terminada y verificada por el usuario (4.1 a 4.4c; último commit `3f70bdc`).
-10. 🟡 **Feature 5 (PDF de factura):** en planificación con el usuario.
+10. 🟡 **Feature 5 (PDF de factura):** decisiones D-B34 y D-B35 tomadas; 5.1 (dominio) y 5.2 (Route Handler, PDF y botón) hechas; pendiente la verificación manual del usuario.
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---

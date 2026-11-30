@@ -129,6 +129,17 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
               Editar
             </Link>
           )}
+          {/* <a> y no <Link>: es un archivo, no una página (sin prefetch ni router). */}
+          {invoice.number !== null && (status === "issued" || status === "paid") && (
+            <a
+              href={`/facturas/${invoice.id}/pdf`}
+              download
+              aria-label={`Descargar el PDF de la factura ${invoice.number}`}
+              className={`${editLinkClassName} sm:ml-auto`}
+            >
+              Descargar PDF
+            </a>
+          )}
         </div>
 
         <dl className="grid gap-4 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
