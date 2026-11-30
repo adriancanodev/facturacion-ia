@@ -1,8 +1,10 @@
-import { DOCUMENT_LINE_FIELDS } from "@/lib/domain/document-form";
-import { QUOTE_HEADER_FIELDS, type QuoteFieldErrors } from "@/lib/domain/quote-form";
+import {
+  DOCUMENT_LINE_FIELDS,
+  type DocumentFieldErrors,
+} from "@/lib/domain/document-form";
 import type { EditorIds } from "./editor-ids";
-import { HEADER_FIELD_LABELS, LINE_FIELD_LABELS } from "./styles";
-import type { EditorLine } from "./use-quote-editor";
+import { LINE_FIELD_LABELS } from "./styles";
+import type { EditorLine } from "./use-document-editor";
 
 type ErrorSummaryItem = {
   key: string;
@@ -10,20 +12,29 @@ type ErrorSummaryItem = {
   targetId: string;
 };
 
-type ErrorSummaryIds = Pick<EditorIds, "header" | "line" | "lines">;
+type ErrorSummaryIds<HeaderField extends string> = Pick<
+  EditorIds<HeaderField>,
+  "header" | "line" | "lines"
+>;
 
-function buildErrorSummary(
-  fieldErrors: QuoteFieldErrors,
+type HeaderErrorSource<HeaderField extends string> = {
+  fields: readonly HeaderField[];
+  labels: Record<HeaderField, string>;
+};
+
+function buildErrorSummary<HeaderField extends string>(
+  fieldErrors: DocumentFieldErrors<HeaderField>,
+  header: HeaderErrorSource<HeaderField>,
   lines: readonly EditorLine[],
-  ids: ErrorSummaryIds,
+  ids: ErrorSummaryIds<HeaderField>,
 ): ErrorSummaryItem[] {
   const items: ErrorSummaryItem[] = [];
 
-  for (const field of QUOTE_HEADER_FIELDS) {
+  for (const field of header.fields) {
     for (const [i, message] of (fieldErrors[field] ?? []).entries()) {
       items.push({
         key: `${field}-${i}`,
-        message: `${HEADER_FIELD_LABELS[field]}: ${message}`,
+        message: `${header.labels[field]}: ${message}`,
         targetId: ids.header(field),
       });
     }
@@ -56,15 +67,29 @@ function buildErrorSummary(
   return items;
 }
 
-type QuoteErrorSummaryProps = {
+type DocumentErrorSummaryProps<HeaderField extends string> = {
   formError: string | null;
-  fieldErrors: QuoteFieldErrors;
+  fieldErrors: DocumentFieldErrors<HeaderField>;
+  headerFields: readonly HeaderField[];
+  headerFieldLabels: Record<HeaderField, string>;
   lines: readonly EditorLine[];
-  ids: ErrorSummaryIds;
+  ids: ErrorSummaryIds<HeaderField>;
 };
 
-export function QuoteErrorSummary({ formError, fieldErrors, lines, ids }: QuoteErrorSummaryProps) {
-  const errorSummary = buildErrorSummary(fieldErrors, lines, ids);
+export function DocumentErrorSummary<HeaderField extends string>({
+  formError,
+  fieldErrors,
+  headerFields,
+  headerFieldLabels,
+  lines,
+  ids,
+}: DocumentErrorSummaryProps<HeaderField>) {
+  const errorSummary = buildErrorSummary(
+    fieldErrors,
+    { fields: headerFields, labels: headerFieldLabels },
+    lines,
+    ids,
+  );
   if (!formError && errorSummary.length === 0) return null;
 
   return (

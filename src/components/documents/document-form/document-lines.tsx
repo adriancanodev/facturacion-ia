@@ -1,22 +1,22 @@
 import { useEffect, useRef } from "react";
 import type { DocumentLineField } from "@/lib/domain/document-form";
 import { DOCUMENT_LINES_MAX } from "@/lib/domain/document-lines";
-import type { EditorIds } from "./editor-ids";
-import { QuoteLineRow } from "./quote-line-row";
+import { DocumentLineRow } from "./document-line-row";
+import type { LineEditorIds } from "./editor-ids";
 import { errorTextClassName, secondaryButtonClassName } from "./styles";
-import type { EditorLine } from "./use-quote-editor";
+import type { EditorLine } from "./use-document-editor";
 
-type QuoteLinesProps = {
+type DocumentLinesProps = {
   lines: readonly EditorLine[];
   lineBases: readonly (number | null)[];
   linesErrors: readonly string[] | undefined;
-  ids: EditorIds;
+  ids: LineEditorIds;
   onChangeLine: (key: string, field: DocumentLineField, value: string) => void;
   onAddLine: () => string;
   onRemoveLine: (key: string) => void;
 };
 
-export function QuoteLines({
+export function DocumentLines({
   lines,
   lineBases,
   linesErrors,
@@ -24,7 +24,7 @@ export function QuoteLines({
   onChangeLine,
   onAddLine,
   onRemoveLine,
-}: QuoteLinesProps) {
+}: DocumentLinesProps) {
   const pendingFocusId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function QuoteLines({
 
       <ol id={ids.lines} className="flex flex-col gap-3">
         {lines.map((line, index) => (
-          <QuoteLineRow
+          <DocumentLineRow
             key={line.key}
             line={line}
             index={index}

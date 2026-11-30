@@ -159,7 +159,7 @@ Requisitos:
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
 - **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** = emisión + plazo en días guardado en el borrador (D-B24).
 - **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
-- **Subtareas:** ✅ 4.1 dominio · ✅ 4.2 migración (D-B27 a D-B32; aplicada en remoto, commit `5c2fd75`) · ✅ 4.3 Server Actions · ⏳ 4.4 interfaz.
+- **Subtareas:** ✅ 4.1 dominio · ✅ 4.2 migración (D-B27 a D-B32; aplicada en remoto, commit `5c2fd75`) · ✅ 4.3 Server Actions · 🟡 4.4 interfaz (✅ 4.4a refactor del editor · ⏳ 4.4b listado, ficha y botones · ⏳ 4.4c editor y "Crear factura" desde presupuesto).
 - ✅ **4.1a Refactor: lo común a `document-*`** (aprobada por `testing` en la vuelta 1; 490 tests, antes 454):
   - `document-totals` (`computeDocumentTotals`, `VAT_RATES`…), `document-lines` (Zod: `documentLineSchema`, `documentLinesField(messages)`, `irpfRateField`, `notesField`, `addAmountRangeIssues`, `formDataToDocumentLines`), `document-form` (valores de línea, `groupDocumentIssues(issues, n, headerFields)`, `rawLinesToFormValues`, `storedLinesToFormValues`), `document-irpf`, `document-live-totals` (entrada `{ irpf_rate, lines }`) y `document-summary`;
   - los mensajes que nombran el documento se pasan al construir el esquema (`QUOTE_MESSAGES` en `quote.ts`); `quote-*` solo conserva la cabecera, los estados y el esquema compuesto;
@@ -181,6 +181,13 @@ Requisitos:
   - emitir y cobrar llaman al RPC sin lectura previa; borrar lee el estado y hace el delete con `.eq("status","draft")`;
   - **Para la 4.4:** las rutas son `/facturas` y `/facturas/[id]`; "Completa los datos de tu empresa antes de emitir" va sin enlace (no hay página de perfil);
   - mejoras posibles: distinguir "no existe" de "ya emitida" en `update` (también pasa en presupuestos); que `quotes/actions.ts` use un clasificador como `invoice-errors` (o uno genérico `document-errors`).
+- ✅ **4.4a Editor compartido** (D-B33; aprobada por `testing` en la vuelta 1; 679 tests, antes 678). El HTML de `QuoteForm` es idéntico byte a byte al de `HEAD` en 5 estados, comprobado por `develop` y por `testing` por separado:
+  - `src/components/documents/document-form/`: `DocumentForm<Field>` recibe `action`, `initialState`, `headerFields`, `headerFieldLabels`, `messages {totalTooLarge}`, `submitLabel`, `cancelHref` y `renderHeader(props)`. Incluye además `use-document-editor` (reducer), líneas, fila, resumen en vivo, resumen de errores y `header-fields.tsx` (`headerFieldProps`, `HeaderFieldError`, `IrpfRateField`, `NotesField`);
+  - `document-form.tsx` no lleva `"use client"` (recibe una render prop): el límite de cliente es el wrapper de cada documento;
+  - en `quotes/quote-form/` quedan `quote-form.tsx` (wrapper fino) y `quote-header-fields.tsx`;
+  - **Para la 4.4c:** `invoice-form.tsx` (`"use client"`), igual que `quote-form.tsx`, con `INVOICE_HEADER_FIELDS` y un `InvoiceHeaderFields` (cliente + plazo) que compone `IrpfRateField`/`NotesField`; se puede reutilizar `QuoteFormSkeleton`, que no nombra el documento;
+  - mejoras posibles: `DOCUMENT_SHARED_HEADER_FIELDS` solo sirve para derivar el tipo; unificar el nombre del genérico (`Field`/`HeaderField`).
+- **Mejora posible · rutas centralizadas** (comentada con el usuario, no aplicada): hay unas 30 rutas escritas a mano (`QUOTES_PATH` está duplicada en dos actions, y hay `href` en páginas, `layout.tsx` y el proxy). Propuesta: `typedRoutes: true` (estable en Next 16; el build falla si un `<Link>` apunta a una ruta que no existe) más un módulo `src/lib/routes.ts` para `revalidatePath`/`redirect` y las URLs dinámicas. Conviene hacerlo antes de la 4.4b si se decide aplicarlo.
 
 ### Feature 5 · PDF de factura ⏳
 - Route Handler que genera el PDF descargable, con los datos del emisor (`business_profiles`) y del cliente (snapshot).
@@ -326,6 +333,10 @@ Requisitos:
   - **Por qué:** el límite de líneas en SQL cierra el hueco de un presupuesto manipulado por PostgREST (4.1b); la FK compuesta, por D-B19.
 - **D-B32 · Seed de facturas:** una cobrada, una emitida en plazo, una vencida (correlativas, con fechas relativas a hoy en hora de Madrid y numeradas con el año de cada fecha) y un borrador convertido desde P-0001.
 
+- **D-B33 · El editor de líneas se extrae a `src/components/documents/document-form/` antes de construir el de facturas (4.4a); cada documento conserva solo su cabecera.**
+  - **Por qué:** aplica D-B18 también a la UI, igual que se hizo con el dominio en la 4.1a. Duplicar unas 900 líneas obligaría a arreglar cada fallo dos veces. Se hace en un paso aparte para comprobar que presupuestos no cambia.
+  - Alternativa descartada: copiar el editor (más rápido ahora, pero con duplicación).
+
 ### C. Infraestructura
 - **D-C1 · Funciones de Vercel en `arn1` (Estocolmo)**, junto a Supabase (`eu-north-1`), fijadas en `vercel.json`.
 - **D-C2 · Sin la integración Supabase de Vercel.** Ya existía un proyecto, los nombres de las variables no coinciden con los nuestros, e inyectaría la clave `service_role`.
@@ -365,7 +376,7 @@ Requisitos:
 5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
-9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) y 4.2 (migración, aplicada) hechas; 4.3 (Server Actions) hecha; siguiente 4.4 (interfaz); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
+9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B32 tomadas con el usuario; 4.1 (dominio) y 4.2 (migración, aplicada) hechas; 4.3 (Server Actions) hecha; 4.4 (interfaz) en curso: 4.4a (editor compartido, D-B33) hecha; siguiente 4.4b (listado, ficha y botones); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---

@@ -3,12 +3,17 @@ import { hundredthsToCompactText } from "@/lib/domain/document-form";
 import type { LiveDocumentTotals } from "@/lib/domain/document-live-totals";
 import { formatCents } from "@/lib/domain/money";
 
-type LiveSummaryProps = {
+type DocumentLiveSummaryProps = {
   live: LiveDocumentTotals;
   lineCount: number;
+  totalTooLargeMessage: string;
 };
 
-export function LiveSummary({ live, lineCount }: LiveSummaryProps) {
+export function DocumentLiveSummary({
+  live,
+  lineCount,
+  totalTooLargeMessage,
+}: DocumentLiveSummaryProps) {
   const headingId = useId();
   const ignoredCount = lineCount - live.includedLineCount;
   const irpfRate = live.irpfRateHundredths ?? 0;
@@ -49,7 +54,7 @@ export function LiveSummary({ live, lineCount }: LiveSummaryProps) {
         ) : (
           <p>
             {live.totalTooLarge
-              ? "El total del presupuesto es demasiado grande."
+              ? totalTooLargeMessage
               : "Completa la cantidad y el precio de alguna línea para ver los totales."}
           </p>
         )}

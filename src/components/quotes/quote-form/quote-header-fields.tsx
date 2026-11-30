@@ -1,10 +1,17 @@
-import { DOCUMENT_NOTES_MAX_LENGTH } from "@/lib/domain/document-lines";
-import type { QuoteFieldErrors, QuoteHeaderField } from "@/lib/domain/quote-form";
-import { buildIrpfRateOptions } from "@/lib/domain/document-irpf";
-import type { EditorIds } from "./editor-ids";
-import { RequiredMark } from "./required-mark";
-import { errorTextClassName, inputClassName, labelClassName } from "./styles";
-import type { HeaderValues } from "./use-quote-editor";
+import type { DocumentHeaderSlotProps } from "@/components/documents/document-form/document-form";
+import {
+  HeaderFieldError,
+  IrpfRateField,
+  NotesField,
+  headerFieldProps,
+} from "@/components/documents/document-form/header-fields";
+import { RequiredMark } from "@/components/documents/document-form/required-mark";
+import {
+  SHARED_HEADER_FIELD_LABELS,
+  inputClassName,
+  labelClassName,
+} from "@/components/documents/document-form/styles";
+import type { QuoteHeaderField } from "@/lib/domain/quote-form";
 
 export type QuoteClientOption = {
   id: string;
@@ -12,13 +19,15 @@ export type QuoteClientOption = {
   tax_id: string;
 };
 
-type QuoteHeaderFieldsProps = {
-  header: HeaderValues;
-  serverIrpfRate: string;
+export const QUOTE_HEADER_FIELD_LABELS: Record<QuoteHeaderField, string> = {
+  client_id: "Cliente",
+  issue_date: "Fecha de emisión",
+  valid_until: "Válido hasta",
+  ...SHARED_HEADER_FIELD_LABELS,
+};
+
+type QuoteHeaderFieldsProps = DocumentHeaderSlotProps<QuoteHeaderField> & {
   clients: readonly QuoteClientOption[];
-  fieldErrors: QuoteFieldErrors;
-  ids: Pick<EditorIds, "header" | "headerError">;
-  onChange: (field: QuoteHeaderField, value: string) => void;
 };
 
 export function QuoteHeaderFields({
@@ -29,31 +38,6 @@ export function QuoteHeaderFields({
   ids,
   onChange,
 }: QuoteHeaderFieldsProps) {
-  const irpf = buildIrpfRateOptions(header.irpf_rate);
-  const irpfOptions = [
-    ...new Set([...buildIrpfRateOptions(serverIrpfRate).options, ...irpf.options]),
-  ];
-
-  function fieldProps(field: QuoteHeaderField) {
-    const hasError = Boolean(fieldErrors[field]);
-    return {
-      id: ids.header(field),
-      name: field,
-      "aria-invalid": hasError ? true : undefined,
-      "aria-describedby": hasError ? ids.headerError(field) : undefined,
-    };
-  }
-
-  function fieldError(field: QuoteHeaderField) {
-    const errors = fieldErrors[field];
-    if (!errors) return null;
-    return (
-      <p id={ids.headerError(field)} className={errorTextClassName}>
-        {errors.join(" ")}
-      </p>
-    );
-  }
-
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -61,7 +45,7 @@ export function QuoteHeaderFields({
           Cliente <RequiredMark />
         </label>
         <select
-          {...fieldProps("client_id")}
+          {...headerFieldProps("client_id", fieldErrors, ids)}
           value={header.client_id}
           onChange={(event) => onChange("client_id", event.target.value)}
           aria-required="true"
@@ -74,7 +58,7 @@ export function QuoteHeaderFields({
             </option>
           ))}
         </select>
-        {fieldError("client_id")}
+        <HeaderFieldError field="client_id" fieldErrors={fieldErrors} ids={ids} />
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -82,14 +66,14 @@ export function QuoteHeaderFields({
           Fecha de emisión <RequiredMark />
         </label>
         <input
-          {...fieldProps("issue_date")}
+          {...headerFieldProps("issue_date", fieldErrors, ids)}
           type="date"
           value={header.issue_date}
           onChange={(event) => onChange("issue_date", event.target.value)}
           aria-required="true"
           className={inputClassName}
         />
-        {fieldError("issue_date")}
+        <HeaderFieldError field="issue_date" fieldErrors={fieldErrors} ids={ids} />
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -97,49 +81,30 @@ export function QuoteHeaderFields({
           Válido hasta
         </label>
         <input
-          {...fieldProps("valid_until")}
+          {...headerFieldProps("valid_until", fieldErrors, ids)}
           type="date"
           value={header.valid_until}
           min={header.issue_date || undefined}
           onChange={(event) => onChange("valid_until", event.target.value)}
           className={inputClassName}
         />
-        {fieldError("valid_until")}
+        <HeaderFieldError field="valid_until" fieldErrors={fieldErrors} ids={ids} />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={ids.header("irpf_rate")} className={labelClassName}>
-          Retención de IRPF
-        </label>
-        <select
-          {...fieldProps("irpf_rate")}
-          value={irpf.selected}
-          onChange={(event) => onChange("irpf_rate", event.target.value)}
-          className={inputClassName}
-        >
-          {irpfOptions.map((option) => (
-            <option key={option} value={option}>
-              {option} %
-            </option>
-          ))}
-        </select>
-        {fieldError("irpf_rate")}
-      </div>
+      <IrpfRateField
+        value={header.irpf_rate}
+        serverValue={serverIrpfRate}
+        fieldErrors={fieldErrors}
+        ids={ids}
+        onChange={(value) => onChange("irpf_rate", value)}
+      />
 
-      <div className="flex flex-col gap-1.5 sm:col-span-2">
-        <label htmlFor={ids.header("notes")} className={labelClassName}>
-          Notas
-        </label>
-        <textarea
-          {...fieldProps("notes")}
-          rows={3}
-          value={header.notes}
-          onChange={(event) => onChange("notes", event.target.value)}
-          maxLength={DOCUMENT_NOTES_MAX_LENGTH}
-          className={inputClassName}
-        />
-        {fieldError("notes")}
-      </div>
+      <NotesField
+        value={header.notes}
+        fieldErrors={fieldErrors}
+        ids={ids}
+        onChange={(value) => onChange("notes", value)}
+      />
     </div>
   );
 }

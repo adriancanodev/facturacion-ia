@@ -2,7 +2,7 @@ import type { DocumentLineField } from "@/lib/domain/document-form";
 import { DOCUMENT_LINE_DESCRIPTION_MAX_LENGTH } from "@/lib/domain/document-lines";
 import { VAT_RATES } from "@/lib/domain/document-totals";
 import { formatCents } from "@/lib/domain/money";
-import type { EditorIds } from "./editor-ids";
+import type { LineEditorIds } from "./editor-ids";
 import { RequiredMark } from "./required-mark";
 import {
   errorTextClassName,
@@ -10,19 +10,19 @@ import {
   labelClassName,
   secondaryButtonClassName,
 } from "./styles";
-import type { EditorLine } from "./use-quote-editor";
+import type { EditorLine } from "./use-document-editor";
 
-type QuoteLineRowProps = {
+type DocumentLineRowProps = {
   line: EditorLine;
   index: number;
   base: number | null;
   canRemove: boolean;
-  ids: Pick<EditorIds, "line" | "lineError">;
+  ids: Pick<LineEditorIds, "line" | "lineError">;
   onChange: (field: DocumentLineField, value: string) => void;
   onRemove: () => void;
 };
 
-export function QuoteLineRow({
+export function DocumentLineRow({
   line,
   index,
   base,
@@ -30,7 +30,7 @@ export function QuoteLineRow({
   ids,
   onChange,
   onRemove,
-}: QuoteLineRowProps) {
+}: DocumentLineRowProps) {
   const position = index + 1;
   const legendId = `${ids.line(line.key, "description")}-legend`;
   const lineErrorId = ids.lineError(line.key, "line");

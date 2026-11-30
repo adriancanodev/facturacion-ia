@@ -4,9 +4,11 @@ import {
   editorReducer,
   loadEditorState,
   type EditorState,
-} from "@/components/quotes/quote-form/use-quote-editor";
+} from "@/components/documents/document-form/use-document-editor";
 import type { DocumentLineErrors, DocumentLineFormValues } from "@/lib/domain/document-form";
 import { DOCUMENT_LINES_MAX } from "@/lib/domain/document-lines";
+import type { QuoteHeaderField } from "@/lib/domain/quote-form";
+import { initialInvoiceFormState, type InvoiceFormState } from "@/lib/invoices/types";
 import type { QuoteFormState } from "@/lib/quotes/types";
 
 function lineValues(description: string): DocumentLineFormValues {
@@ -32,7 +34,7 @@ function serverState(
   };
 }
 
-function stateWithLines(...descriptions: string[]): EditorState {
+function stateWithLines(...descriptions: string[]): EditorState<QuoteHeaderField> {
   return loadEditorState(serverState(descriptions.map(lineValues)), null);
 }
 
@@ -206,5 +208,28 @@ describe("loadEditorState", () => {
     const state = loadEditorState(server, null);
     expect(state.lines[0]?.values).toEqual(server.values.lines[0]);
     expect(state.lines[0]?.values).not.toBe(server.values.lines[0]);
+  });
+});
+
+describe("editor genérico con el estado de facturas", () => {
+  it("carga la cabecera de una factura y cambia payment_terms_days", () => {
+    const invoice: InvoiceFormState = {
+      ...initialInvoiceFormState,
+      values: { ...initialInvoiceFormState.values, client_id: "c1", irpf_rate: "15" },
+    };
+    const state = loadEditorState(invoice, null);
+    const next = editorReducer(state, {
+      type: "set_header",
+      field: "payment_terms_days",
+      value: "60",
+    });
+
+    expect(next.header).toEqual({
+      client_id: "c1",
+      payment_terms_days: "60",
+      irpf_rate: "15",
+      notes: "",
+    });
+    expect(next.lines.map((line) => line.key)).toEqual(["line-0"]);
   });
 });

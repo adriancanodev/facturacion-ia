@@ -6,10 +6,7 @@ import {
   type DocumentLineFormValues,
 } from "@/lib/domain/document-form";
 import { DOCUMENT_LINES_MAX } from "@/lib/domain/document-lines";
-import type { QuoteFormValues, QuoteHeaderField } from "@/lib/domain/quote-form";
-import type { QuoteFormState } from "@/lib/quotes/types";
-
-export type HeaderValues = Omit<QuoteFormValues, "lines">;
+import type { DocumentFormState, DocumentHeaderField, DocumentHeaderValues } from "./types";
 
 export type EditorLine = {
   key: string;
@@ -17,15 +14,15 @@ export type EditorLine = {
   errors: DocumentLineErrors;
 };
 
-export type EditorState = {
-  header: HeaderValues;
+export type EditorState<Field extends string> = {
+  header: DocumentHeaderValues<Field>;
   lines: EditorLine[];
   nextKey: number;
 };
 
-export type EditorAction =
-  | { type: "load"; state: QuoteFormState }
-  | { type: "set_header"; field: QuoteHeaderField; value: string }
+export type EditorAction<Field extends string> =
+  | { type: "load"; state: DocumentFormState<Field> }
+  | { type: "set_header"; field: DocumentHeaderField<Field>; value: string }
   | { type: "set_line"; key: string; field: DocumentLineField; value: string }
   | { type: "add_line" }
   | { type: "remove_line"; key: string };
@@ -34,7 +31,10 @@ export function lineKey(index: number): string {
   return `line-${index}`;
 }
 
-export function loadEditorState(state: QuoteFormState, previous: EditorState | null): EditorState {
+export function loadEditorState<Field extends string>(
+  state: DocumentFormState<Field>,
+  previous: EditorState<Field> | null,
+): EditorState<Field> {
   const { lines: lineValues, ...header } = state.values;
   const sourceLines = lineValues.length > 0 ? lineValues : [emptyDocumentLineValues()];
   let nextKey = previous?.nextKey ?? 0;
@@ -47,7 +47,10 @@ export function loadEditorState(state: QuoteFormState, previous: EditorState | n
   return { header: { ...header }, lines, nextKey };
 }
 
-export function editorReducer(state: EditorState, action: EditorAction): EditorState {
+export function editorReducer<Field extends string>(
+  state: EditorState<Field>,
+  action: EditorAction<Field>,
+): EditorState<Field> {
   switch (action.type) {
     case "load":
       return loadEditorState(action.state, state);
@@ -78,9 +81,14 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
   }
 }
 
-export function useQuoteEditor(initialState: QuoteFormState, serverState: QuoteFormState) {
-  const [editor, dispatch] = useReducer(editorReducer, initialState, (initial) =>
-    loadEditorState(initial, null),
+export function useDocumentEditor<Field extends string>(
+  initialState: DocumentFormState<Field>,
+  serverState: DocumentFormState<Field>,
+) {
+  const [editor, dispatch] = useReducer(
+    editorReducer<Field>,
+    initialState,
+    (initial: DocumentFormState<Field>) => loadEditorState(initial, null),
   );
 
   const [loadedState, setLoadedState] = useState(serverState);
@@ -89,7 +97,7 @@ export function useQuoteEditor(initialState: QuoteFormState, serverState: QuoteF
     dispatch({ type: "load", state: serverState });
   }
 
-  function setHeader(field: QuoteHeaderField, value: string) {
+  function setHeader(field: DocumentHeaderField<Field>, value: string) {
     dispatch({ type: "set_header", field, value });
   }
 
