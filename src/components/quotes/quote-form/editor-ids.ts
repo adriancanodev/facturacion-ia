@@ -1,10 +1,11 @@
-import type { QuoteHeaderField, QuoteLineField } from "@/lib/domain/quote-form";
+import type { DocumentLineField } from "@/lib/domain/document-form";
+import type { QuoteHeaderField } from "@/lib/domain/quote-form";
 
 export type EditorIds = {
   header: (field: QuoteHeaderField) => string;
   headerError: (field: QuoteHeaderField) => string;
-  line: (key: string, field: QuoteLineField) => string;
-  lineError: (key: string, field: QuoteLineField | "line") => string;
+  line: (key: string, field: DocumentLineField) => string;
+  lineError: (key: string, field: DocumentLineField | "line") => string;
   lines: string;
   linesError: string;
   addLine: string;

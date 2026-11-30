@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireUser, type AuthenticatedContext } from "@/lib/auth/session";
+import type { ValidationIssue } from "@/lib/domain/document-form";
+import { computeDocumentTotals } from "@/lib/domain/document-totals";
 import { toDecimalString } from "@/lib/domain/money";
 import { quoteFormDataToInput, quoteInputSchema, type QuoteInput } from "@/lib/domain/quote";
 import {
@@ -12,7 +14,6 @@ import {
   quoteFormDataToValues,
   type QuoteFieldErrors,
   type QuoteFormValues,
-  type ValidationIssue,
 } from "@/lib/domain/quote-form";
 import {
   QUOTE_STATUSES,
@@ -22,7 +23,6 @@ import {
   isQuoteStatus,
   type QuoteStatus,
 } from "@/lib/domain/quote-status";
-import { computeQuoteTotals } from "@/lib/domain/quote-totals";
 import type { QuoteActionState, QuoteFormState } from "@/lib/quotes/types";
 import type { Database } from "@/types/database";
 
@@ -82,7 +82,7 @@ type SaveQuoteArgs = {
 };
 
 function buildSaveQuoteArgs(quoteId: string | null, input: QuoteInput): SaveQuoteArgs {
-  const totals = computeQuoteTotals(input.lines, input.irpf_rate);
+  const totals = computeDocumentTotals(input.lines, input.irpf_rate);
 
   return {
     p_quote_id: quoteId,

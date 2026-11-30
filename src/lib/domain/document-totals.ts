@@ -16,7 +16,7 @@ export function isVatRate(value: number): value is VatRate {
   return (VAT_RATES as readonly number[]).includes(value);
 }
 
-export type QuoteLineAmounts = {
+export type DocumentLineAmounts = {
   quantity_hundredths: Hundredths;
   unit_price_cents: Cents;
   vat_rate: VatRate;
@@ -28,7 +28,7 @@ export type VatBreakdownEntry = {
   vat: Cents;
 };
 
-export type QuoteTotals<Line extends QuoteLineAmounts = QuoteLineAmounts> = {
+export type DocumentTotals<Line extends DocumentLineAmounts = DocumentLineAmounts> = {
   lines: Array<Line & { base: Cents }>;
   vat_breakdown: VatBreakdownEntry[];
   subtotal: Cents;
@@ -61,7 +61,7 @@ type ExactTotals = {
   total: bigint;
 };
 
-function assertValidLine(line: QuoteLineAmounts, index: number): void {
+function assertValidLine(line: DocumentLineAmounts, index: number): void {
   const { quantity_hundredths: quantity, unit_price_cents: price, vat_rate } = line;
   if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > MAX_QUANTITY_HUNDREDTHS) {
     throw new RangeError(`Línea ${index}: cantidad fuera de rango (${quantity}).`);
@@ -85,7 +85,7 @@ function assertValidIrpfRate(irpfRateHundredths: number): void {
 }
 
 function calculateExactTotals(
-  lines: readonly QuoteLineAmounts[],
+  lines: readonly DocumentLineAmounts[],
   irpfRateHundredths: number,
 ): ExactTotals {
   lines.forEach(assertValidLine);
@@ -122,7 +122,7 @@ function exceedsColumn(value: bigint): boolean {
 }
 
 export function findAmountRangeIssue(
-  lines: readonly QuoteLineAmounts[],
+  lines: readonly DocumentLineAmounts[],
   irpfRateHundredths: number,
 ): AmountRangeIssue | null {
   return findRangeIssueIn(calculateExactTotals(lines, irpfRateHundredths));
@@ -144,17 +144,17 @@ function findRangeIssueIn(exact: ExactTotals): AmountRangeIssue | null {
   return null;
 }
 
-export function computeQuoteTotals<Line extends QuoteLineAmounts>(
+export function computeDocumentTotals<Line extends DocumentLineAmounts>(
   lines: readonly Line[],
   irpfRateHundredths: number,
-): QuoteTotals<Line> {
+): DocumentTotals<Line> {
   const exact = calculateExactTotals(lines, irpfRateHundredths);
   const issue = findRangeIssueIn(exact);
   if (issue) {
     throw new RangeError(
       issue.kind === "line_too_large"
         ? `La base de la línea ${issue.lineIndex} no cabe en numeric(12,2).`
-        : "Algún total del presupuesto no cabe en numeric(12,2).",
+        : "Algún total del documento no cabe en numeric(12,2).",
     );
   }
 

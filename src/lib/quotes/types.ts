@@ -1,15 +1,15 @@
+import type { DocumentLineErrors } from "@/lib/domain/document-form";
 import {
   emptyQuoteFormValues,
   storedQuoteToFormValues,
   type QuoteFieldErrors,
   type QuoteFormValues,
-  type QuoteLineErrors,
 } from "@/lib/domain/quote-form";
 import type { Tables } from "@/types/database";
 
 export type QuoteFormState = {
   fieldErrors: QuoteFieldErrors;
-  lineErrors: QuoteLineErrors[];
+  lineErrors: DocumentLineErrors[];
   formError: string | null;
   values: QuoteFormValues;
 };

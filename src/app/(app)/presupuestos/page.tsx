@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { QuoteStatusBadge } from "@/components/quotes/quote-status-badge";
 import { requireUser } from "@/lib/auth/session";
 import { formatIsoDate } from "@/lib/domain/date";
+import { numericToHundredths } from "@/lib/domain/document-form";
 import { formatCents } from "@/lib/domain/money";
-import { numericToHundredths } from "@/lib/domain/quote-form";
 import { parseQuoteStatus } from "@/lib/domain/quote-status";
 
 const linkClassName =

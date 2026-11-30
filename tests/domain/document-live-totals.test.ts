@@ -1,25 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import { MAX_AMOUNT_CENTS } from "@/lib/domain/money";
+import type { DocumentLineFormValues } from "@/lib/domain/document-form";
 import {
-  emptyQuoteFormValues,
-  type QuoteFormValues,
-  type QuoteLineFormValues,
-} from "@/lib/domain/quote-form";
-import { computeLiveQuoteTotals } from "@/lib/domain/quote-live-totals";
-import { computeQuoteTotals } from "@/lib/domain/quote-totals";
+  computeLiveDocumentTotals,
+  type LiveDocumentValues,
+} from "@/lib/domain/document-live-totals";
+import { computeDocumentTotals } from "@/lib/domain/document-totals";
 
-function line(quantity: string, unitPrice: string, vatRate = "21", description = "Servicio"): QuoteLineFormValues {
+function line(quantity: string, unitPrice: string, vatRate = "21", description = "Servicio"): DocumentLineFormValues {
   return { description, quantity, unit_price: unitPrice, vat_rate: vatRate };
 }
 
-function values(lines: QuoteLineFormValues[], irpfRate = "0"): QuoteFormValues {
-  return { ...emptyQuoteFormValues(), irpf_rate: irpfRate, lines };
+function values(lines: DocumentLineFormValues[], irpfRate = "0"): LiveDocumentValues {
+  return { irpf_rate: irpfRate, lines };
 }
 
 describe("líneas válidas", () => {
-  it("coincide con computeQuoteTotals (el cálculo del servidor) con los 4 tipos de IVA e IRPF 15 %", () => {
-    const live = computeLiveQuoteTotals(
+  it("coincide con computeDocumentTotals (el cálculo del servidor) con los 4 tipos de IVA e IRPF 15 %", () => {
+    const live = computeLiveDocumentTotals(
       values(
         [
           line("3", "33,33", "21"),
@@ -32,7 +31,7 @@ describe("líneas válidas", () => {
       ),
     );
 
-    const server = computeQuoteTotals(
+    const server = computeDocumentTotals(
       [
         { quantity_hundredths: 300, unit_price_cents: 3333, vat_rate: 21 },
         { quantity_hundredths: 150, unit_price_cents: 1001, vat_rate: 21 },
@@ -61,17 +60,17 @@ describe("líneas válidas", () => {
   });
 
   it("redondea la base de la línea half-up (1,5 × 10,01 = 15,015 → 15,02)", () => {
-    expect(computeLiveQuoteTotals(values([line("1,5", "10,01")])).lineBases).toEqual([1502]);
+    expect(computeLiveDocumentTotals(values([line("1,5", "10,01")])).lineBases).toEqual([1502]);
   });
 
   it("admite precio 0 (línea gratuita) y espacios alrededor", () => {
-    const live = computeLiveQuoteTotals(values([line(" 2 ", " 0 ", " 21 ")]));
+    const live = computeLiveDocumentTotals(values([line(" 2 ", " 0 ", " 21 ")]));
     expect(live.lineBases).toEqual([0]);
     expect(live.summary?.total).toBe(0);
   });
 
   it("la descripción no influye en el importe", () => {
-    const live = computeLiveQuoteTotals(values([line("1", "10", "21", "")]));
+    const live = computeLiveDocumentTotals(values([line("1", "10", "21", "")]));
     expect(live.lineBases).toEqual([1000]);
     expect(live.summary?.total).toBe(1210);
   });
@@ -79,25 +78,25 @@ describe("líneas válidas", () => {
 
 describe("IRPF", () => {
   it("aplica el 7 % sobre la base", () => {
-    const live = computeLiveQuoteTotals(values([line("1", "100")], "7"));
+    const live = computeLiveDocumentTotals(values([line("1", "100")], "7"));
     expect(live.summary).toMatchObject({ subtotal: 10000, vat_total: 2100, irpf_total: 700, total: 11400 });
   });
 
   it("vacío equivale a 0 %", () => {
-    const live = computeLiveQuoteTotals(values([line("1", "100")], ""));
+    const live = computeLiveDocumentTotals(values([line("1", "100")], ""));
     expect(live.irpfRateHundredths).toBe(0);
     expect(live.summary?.irpf_total).toBe(0);
   });
 
   it("acepta decimales con coma (7,5 %)", () => {
-    const live = computeLiveQuoteTotals(values([line("1", "100")], "7,5"));
+    const live = computeLiveDocumentTotals(values([line("1", "100")], "7,5"));
     expect(live.irpfRateHundredths).toBe(750);
     expect(live.summary?.irpf_total).toBe(750);
   });
 
   it("si no es válido, lo marca como null y calcula con 0 % sin lanzar", () => {
     for (const irpf of ["abc", "-7", "100,01", "7,555"]) {
-      const live = computeLiveQuoteTotals(values([line("1", "100")], irpf));
+      const live = computeLiveDocumentTotals(values([line("1", "100")], irpf));
       expect(live.irpfRateHundredths).toBeNull();
       expect(live.summary?.irpf_total).toBe(0);
       expect(live.summary?.total).toBe(12100);
@@ -105,14 +104,14 @@ describe("IRPF", () => {
   });
 
   it("admite el límite del 100 %", () => {
-    const live = computeLiveQuoteTotals(values([line("1", "100", "0")], "100"));
+    const live = computeLiveDocumentTotals(values([line("1", "100", "0")], "100"));
     expect(live.summary).toMatchObject({ irpf_total: 10000, total: 0 });
   });
 });
 
 describe("líneas incompletas o inválidas", () => {
   it("ignora las incompletas sin lanzar", () => {
-    const live = computeLiveQuoteTotals(
+    const live = computeLiveDocumentTotals(
       values([line("", ""), line("2", ""), line("", "10")]),
     );
     expect(live.lineBases).toEqual([null, null, null]);
@@ -134,13 +133,13 @@ describe("líneas incompletas o inválidas", () => {
       line("1", "10", "7"),
       line("1", "10", ""),
     ];
-    const live = computeLiveQuoteTotals(values(invalid));
+    const live = computeLiveDocumentTotals(values(invalid));
     expect(live.lineBases).toEqual(invalid.map(() => null));
     expect(live.summary).toBeNull();
   });
 
   it("con mezcla, suma solo las válidas y conserva el orden de los importes", () => {
-    const live = computeLiveQuoteTotals(
+    const live = computeLiveDocumentTotals(
       values([line("2", "50", "21"), line("abc", "10"), line("1", "", "10"), line("1", "20", "10")]),
     );
     expect(live.lineBases).toEqual([10000, null, null, 2000]);
@@ -158,7 +157,7 @@ describe("líneas incompletas o inválidas", () => {
   });
 
   it("sin líneas devuelve un resumen vacío", () => {
-    const live = computeLiveQuoteTotals(values([]));
+    const live = computeLiveDocumentTotals(values([]));
     expect(live).toEqual({
       lineBases: [],
       includedLineCount: 0,
@@ -171,7 +170,7 @@ describe("líneas incompletas o inválidas", () => {
 
 describe("valores fuera de rango", () => {
   it("ignora una línea cuya base no cabe en numeric(12,2)", () => {
-    const live = computeLiveQuoteTotals(
+    const live = computeLiveDocumentTotals(
       values([line("9999999999,99", "9999999999,99"), line("1", "10")]),
     );
     expect(live.lineBases).toEqual([null, 1000]);
@@ -180,19 +179,19 @@ describe("valores fuera de rango", () => {
   });
 
   it("ignora cantidades o precios por encima del máximo", () => {
-    const live = computeLiveQuoteTotals(values([line("10000000000", "1"), line("1", "10000000000")]));
+    const live = computeLiveDocumentTotals(values([line("10000000000", "1"), line("1", "10000000000")]));
     expect(live.lineBases).toEqual([null, null]);
     expect(live.summary).toBeNull();
   });
 
   it("admite una línea justo en el máximo sin IVA", () => {
-    const live = computeLiveQuoteTotals(values([line("1", "9999999999,99", "0")]));
+    const live = computeLiveDocumentTotals(values([line("1", "9999999999,99", "0")]));
     expect(live.lineBases).toEqual([MAX_AMOUNT_CENTS]);
     expect(live.summary?.total).toBe(MAX_AMOUNT_CENTS);
   });
 
   it("si el total no cabe, marca totalTooLarge y no da resumen, sin lanzar", () => {
-    const live = computeLiveQuoteTotals(values([line("1", "9999999999,99", "21")]));
+    const live = computeLiveDocumentTotals(values([line("1", "9999999999,99", "21")]));
     expect(live.lineBases).toEqual([MAX_AMOUNT_CENTS]);
     expect(live.includedLineCount).toBe(1);
     expect(live.summary).toBeNull();

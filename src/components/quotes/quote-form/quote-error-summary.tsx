@@ -1,8 +1,5 @@
-import {
-  QUOTE_HEADER_FIELDS,
-  QUOTE_LINE_FIELDS,
-  type QuoteFieldErrors,
-} from "@/lib/domain/quote-form";
+import { DOCUMENT_LINE_FIELDS } from "@/lib/domain/document-form";
+import { QUOTE_HEADER_FIELDS, type QuoteFieldErrors } from "@/lib/domain/quote-form";
 import type { EditorIds } from "./editor-ids";
 import { HEADER_FIELD_LABELS, LINE_FIELD_LABELS } from "./styles";
 import type { EditorLine } from "./use-quote-editor";
@@ -38,7 +35,7 @@ function buildErrorSummary(
 
   lines.forEach((line, index) => {
     const position = index + 1;
-    for (const field of QUOTE_LINE_FIELDS) {
+    for (const field of DOCUMENT_LINE_FIELDS) {
       for (const [i, message] of (line.errors[field] ?? []).entries()) {
         items.push({
           key: `${line.key}-${field}-${i}`,

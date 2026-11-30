@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  QUOTE_LINES_MAX,
-  QUOTE_LINE_DESCRIPTION_MAX_LENGTH,
-  QUOTE_NOTES_MAX_LENGTH,
-  quoteFormDataToInput,
-  quoteInputSchema,
-} from "@/lib/domain/quote";
-import { computeQuoteTotals } from "@/lib/domain/quote-totals";
+  DOCUMENT_LINES_MAX,
+  DOCUMENT_LINE_DESCRIPTION_MAX_LENGTH,
+  DOCUMENT_NOTES_MAX_LENGTH,
+} from "@/lib/domain/document-lines";
+import { computeDocumentTotals } from "@/lib/domain/document-totals";
+import { quoteFormDataToInput, quoteInputSchema } from "@/lib/domain/quote";
 
 const CLIENT_ID = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
 
@@ -59,9 +58,9 @@ describe("quoteInputSchema: datos válidos", () => {
     });
   });
 
-  it("su salida se puede pasar directamente a computeQuoteTotals", () => {
+  it("su salida se puede pasar directamente a computeDocumentTotals", () => {
     const quote = quoteInputSchema.parse(validInput);
-    const totals = computeQuoteTotals(quote.lines, quote.irpf_rate);
+    const totals = computeDocumentTotals(quote.lines, quote.irpf_rate);
     // 1,5 × 10,01 = 15,015 → 15,02; IVA 21 % = 3,1542 → 3,15; IRPF 15 % = 2,253 → 2,25
     expect(totals).toMatchObject({ subtotal: 1502, vat_total: 315, irpf_total: 225, total: 1592 });
     expect(totals.lines[0].description).toBe("Diseño de la web");
@@ -129,7 +128,7 @@ describe("quoteInputSchema: datos válidos", () => {
   });
 
   it("admite el máximo de líneas", () => {
-    const lines = Array.from({ length: QUOTE_LINES_MAX }, () => validLine);
+    const lines = Array.from({ length: DOCUMENT_LINES_MAX }, () => validLine);
     expect(quoteInputSchema.safeParse({ ...validInput, lines }).success).toBe(true);
   });
 });
@@ -147,9 +146,9 @@ describe("quoteInputSchema: errores de cabecera", () => {
   });
 
   it("demasiadas líneas", () => {
-    const lines = Array.from({ length: QUOTE_LINES_MAX + 1 }, () => validLine);
+    const lines = Array.from({ length: DOCUMENT_LINES_MAX + 1 }, () => validLine);
     expect(errorsByPath({ ...validInput, lines })).toEqual({
-      lines: [`Un presupuesto puede tener como máximo ${QUOTE_LINES_MAX} líneas.`],
+      lines: [`Un presupuesto puede tener como máximo ${DOCUMENT_LINES_MAX} líneas.`],
     });
   });
 
@@ -200,9 +199,9 @@ describe("quoteInputSchema: errores de cabecera", () => {
 
   it("notas demasiado largas", () => {
     expect(
-      errorsByPath({ ...validInput, notes: "a".repeat(QUOTE_NOTES_MAX_LENGTH + 1) }),
+      errorsByPath({ ...validInput, notes: "a".repeat(DOCUMENT_NOTES_MAX_LENGTH + 1) }),
     ).toEqual({
-      notes: [`Las notas no pueden superar los ${QUOTE_NOTES_MAX_LENGTH} caracteres.`],
+      notes: [`Las notas no pueden superar los ${DOCUMENT_NOTES_MAX_LENGTH} caracteres.`],
     });
   });
 });
@@ -251,10 +250,10 @@ describe("quoteInputSchema: errores de línea con su ruta", () => {
       "lines.2.description": ["La descripción es obligatoria."],
     });
     expect(
-      lineErrors({ ...validLine, description: "a".repeat(QUOTE_LINE_DESCRIPTION_MAX_LENGTH + 1) }),
+      lineErrors({ ...validLine, description: "a".repeat(DOCUMENT_LINE_DESCRIPTION_MAX_LENGTH + 1) }),
     ).toEqual({
       "lines.2.description": [
-        `La descripción no puede superar los ${QUOTE_LINE_DESCRIPTION_MAX_LENGTH} caracteres.`,
+        `La descripción no puede superar los ${DOCUMENT_LINE_DESCRIPTION_MAX_LENGTH} caracteres.`,
       ],
     });
   });

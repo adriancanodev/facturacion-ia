@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import { MAX_AMOUNT_CENTS, MAX_QUANTITY_HUNDREDTHS } from "@/lib/domain/money";
 import {
   calculateLineBase,
-  computeQuoteTotals,
+  computeDocumentTotals,
   findAmountRangeIssue,
   isVatRate,
-  type QuoteLineAmounts,
+  type DocumentLineAmounts,
   type VatRate,
-} from "@/lib/domain/quote-totals";
+} from "@/lib/domain/document-totals";
 
 // Atajo para escribir líneas: cantidad en centésimas, precio en céntimos.
-function line(quantityHundredths: number, unitPriceCents: number, vatRate: VatRate): QuoteLineAmounts {
+function line(quantityHundredths: number, unitPriceCents: number, vatRate: VatRate): DocumentLineAmounts {
   return {
     quantity_hundredths: quantityHundredths,
     unit_price_cents: unitPriceCents,
@@ -47,7 +47,7 @@ describe("ejemplo completo calculado a mano", () => {
     line(100, 10000, 0),
   ];
 
-  const totals = computeQuoteTotals(lines, 1500);
+  const totals = computeDocumentTotals(lines, 1500);
 
   it("calcula la base de cada línea", () => {
     expect(totals.lines.map((l) => l.base)).toEqual([9999, 1502, 1825, 2500, 10000]);
@@ -78,7 +78,7 @@ describe("ejemplo completo calculado a mano", () => {
 
 describe("sin errores de coma flotante", () => {
   it("0,10 + 0,20 = 0,30 exactos (en float: 0.30000000000000004)", () => {
-    const totals = computeQuoteTotals([line(100, 10, 0), line(100, 20, 0)], 0);
+    const totals = computeDocumentTotals([line(100, 10, 0), line(100, 20, 0)], 0);
     expect(totals.subtotal).toBe(30);
     expect(totals.total).toBe(30);
   });
@@ -88,7 +88,7 @@ describe("sin errores de coma flotante", () => {
   });
 
   it("tres líneas de 1,005 € suman 3,03 € (redondeo por línea, no al final)", () => {
-    const totals = computeQuoteTotals(
+    const totals = computeDocumentTotals(
       [line(50, 201, 0), line(50, 201, 0), line(50, 201, 0)],
       0,
     );
@@ -97,7 +97,7 @@ describe("sin errores de coma flotante", () => {
   });
 
   it("cuota de 18,25 € al 10 % = 1,825 → 1,83 (en float 1.825 * 100 = 182.49999…)", () => {
-    expect(computeQuoteTotals([line(100, 1825, 10)], 0).vat_total).toBe(183);
+    expect(computeDocumentTotals([line(100, 1825, 10)], 0).vat_total).toBe(183);
   });
 });
 
@@ -142,17 +142,17 @@ describe("base de línea (calculateLineBase)", () => {
 
 describe("redondeo half-up de las cuotas", () => {
   it("2,50 € al 21 % = 0,525 → 0,53", () => {
-    expect(computeQuoteTotals([line(100, 250, 21)], 0).vat_total).toBe(53);
+    expect(computeDocumentTotals([line(100, 250, 21)], 0).vat_total).toBe(53);
   });
 
   it("2,49 € al 21 % = 0,5229 → 0,52", () => {
-    expect(computeQuoteTotals([line(100, 249, 21)], 0).vat_total).toBe(52);
+    expect(computeDocumentTotals([line(100, 249, 21)], 0).vat_total).toBe(52);
   });
 
   it("redondea una vez por tipo, no por línea", () => {
     // Dos líneas de 0,02 € al 21 %: por línea serían 0,0042 → 0 + 0 = 0,00;
     // por tipo, 0,04 × 21 % = 0,0084 → 0,01.
-    const totals = computeQuoteTotals([line(100, 2, 21), line(100, 2, 21)], 0);
+    const totals = computeDocumentTotals([line(100, 2, 21), line(100, 2, 21)], 0);
     expect(totals.vat_breakdown).toEqual([{ vat_rate: 21, base: 4, vat: 1 }]);
     expect(totals.vat_total).toBe(1);
   });
@@ -165,13 +165,13 @@ describe("tipos de IVA", () => {
     [4, 400],
     [0, 0],
   ] as const)("100,00 € al %i %% → cuota %i", (rate, expectedVat) => {
-    const totals = computeQuoteTotals([line(100, 10000, rate)], 0);
+    const totals = computeDocumentTotals([line(100, 10000, rate)], 0);
     expect(totals.vat_total).toBe(expectedVat);
     expect(totals.total).toBe(10000 + expectedVat);
   });
 
   it("el desglose solo incluye los tipos usados, en orden 21, 10, 4, 0", () => {
-    const totals = computeQuoteTotals([line(100, 100, 0), line(100, 100, 21)], 0);
+    const totals = computeDocumentTotals([line(100, 100, 0), line(100, 100, 21)], 0);
     expect(totals.vat_breakdown.map((entry) => entry.vat_rate)).toEqual([21, 0]);
   });
 
@@ -189,26 +189,26 @@ describe("IRPF", () => {
     [700, 7000, 114000],
     [1500, 15000, 106000],
   ])("tipo %i (centésimas de %%) → IRPF %i y total %i", (rate, irpf, total) => {
-    const totals = computeQuoteTotals(lines, rate);
+    const totals = computeDocumentTotals(lines, rate);
     expect(totals.irpf_total).toBe(irpf);
     expect(totals.total).toBe(total);
   });
 
   it("admite decimales: 15,5 % de 1.000,00 € = 155,00 €", () => {
-    expect(computeQuoteTotals(lines, 1550).irpf_total).toBe(15500);
+    expect(computeDocumentTotals(lines, 1550).irpf_total).toBe(15500);
   });
 
   it("se calcula sobre la base, no sobre base + IVA", () => {
     // Base 100,00 €, IVA 21,00 €; IRPF 15 % = 15,00 € (no 18,15 €).
-    expect(computeQuoteTotals([line(100, 10000, 21)], 1500).irpf_total).toBe(1500);
+    expect(computeDocumentTotals([line(100, 10000, 21)], 1500).irpf_total).toBe(1500);
   });
 
   it("redondeo half-up: 0,10 € al 15 % = 0,015 → 0,02", () => {
-    expect(computeQuoteTotals([line(100, 10, 0)], 1500).irpf_total).toBe(2);
+    expect(computeDocumentTotals([line(100, 10, 0)], 1500).irpf_total).toBe(2);
   });
 
   it("IRPF del 100 % deja como total solo el IVA", () => {
-    const totals = computeQuoteTotals([line(100, 10000, 21)], 10000);
+    const totals = computeDocumentTotals([line(100, 10000, 21)], 10000);
     expect(totals.irpf_total).toBe(10000);
     expect(totals.total).toBe(2100);
   });
@@ -216,7 +216,7 @@ describe("IRPF", () => {
 
 describe("casos límite", () => {
   it("una sola línea a 0 € da todo a 0", () => {
-    const totals = computeQuoteTotals([line(100, 0, 21)], 1500);
+    const totals = computeDocumentTotals([line(100, 0, 21)], 1500);
     expect(totals).toEqual({
       lines: [{ ...line(100, 0, 21), base: 0 }],
       vat_breakdown: [{ vat_rate: 21, base: 0, vat: 0 }],
@@ -228,7 +228,7 @@ describe("casos límite", () => {
   });
 
   it("sin líneas devuelve todo a 0 (totales en vivo de un editor vacío)", () => {
-    expect(computeQuoteTotals([], 1500)).toEqual({
+    expect(computeDocumentTotals([], 1500)).toEqual({
       lines: [],
       vat_breakdown: [],
       subtotal: 0,
@@ -239,14 +239,14 @@ describe("casos límite", () => {
   });
 
   it("el total máximo que cabe en numeric(12,2) se calcula sin desbordar", () => {
-    const totals = computeQuoteTotals([line(100, MAX_AMOUNT_CENTS, 0)], 0);
+    const totals = computeDocumentTotals([line(100, MAX_AMOUNT_CENTS, 0)], 0);
     expect(totals.total).toBe(MAX_AMOUNT_CENTS);
     expect(findAmountRangeIssue([line(100, MAX_AMOUNT_CENTS, 0)], 0)).toBeNull();
   });
 
   it("cantidad máxima × precio pequeño cabe y es exacto", () => {
     // 9.999.999.999,99 uds × 0,01 € = 99.999.999,9999 € → 10.000.000.000 céntimos.
-    const totals = computeQuoteTotals([line(MAX_QUANTITY_HUNDREDTHS, 1, 21)], 0);
+    const totals = computeDocumentTotals([line(MAX_QUANTITY_HUNDREDTHS, 1, 21)], 0);
     expect(totals.subtotal).toBe(10_000_000_000);
     expect(totals.vat_total).toBe(2_100_000_000);
   });
@@ -256,13 +256,13 @@ describe("importes que no caben en numeric(12,2)", () => {
   it("detecta la línea cuyo producto es demasiado grande (sin desbordar en silencio)", () => {
     const lines = [line(100, 100, 21), line(MAX_QUANTITY_HUNDREDTHS, MAX_AMOUNT_CENTS, 21)];
     expect(findAmountRangeIssue(lines, 0)).toEqual({ kind: "line_too_large", lineIndex: 1 });
-    expect(() => computeQuoteTotals(lines, 0)).toThrow(RangeError);
+    expect(() => computeDocumentTotals(lines, 0)).toThrow(RangeError);
   });
 
   it("detecta un total demasiado grande por el IVA", () => {
     const lines = [line(100, MAX_AMOUNT_CENTS, 21)];
     expect(findAmountRangeIssue(lines, 0)).toEqual({ kind: "total_too_large" });
-    expect(() => computeQuoteTotals(lines, 0)).toThrow(RangeError);
+    expect(() => computeDocumentTotals(lines, 0)).toThrow(RangeError);
   });
 
   it("detecta un subtotal demasiado grande por la suma de líneas", () => {
@@ -282,10 +282,10 @@ describe("entradas no válidas (errores de programación)", () => {
     ["precio por encima del máximo", line(100, MAX_AMOUNT_CENTS + 1, 21)],
     ["IVA no permitido", { ...line(100, 100, 21), vat_rate: 16 as VatRate }],
   ])("lanza RangeError con %s", (_name, invalidLine) => {
-    expect(() => computeQuoteTotals([invalidLine], 0)).toThrow(RangeError);
+    expect(() => computeDocumentTotals([invalidLine], 0)).toThrow(RangeError);
   });
 
   it.each([-1, 10001, 15.5])("lanza RangeError con IRPF %j", (rate) => {
-    expect(() => computeQuoteTotals([line(100, 100, 21)], rate)).toThrow(RangeError);
+    expect(() => computeDocumentTotals([line(100, 100, 21)], rate)).toThrow(RangeError);
   });
 });

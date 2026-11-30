@@ -1,7 +1,7 @@
+import type { DocumentLineField } from "@/lib/domain/document-form";
+import { DOCUMENT_LINE_DESCRIPTION_MAX_LENGTH } from "@/lib/domain/document-lines";
+import { VAT_RATES } from "@/lib/domain/document-totals";
 import { formatCents } from "@/lib/domain/money";
-import { QUOTE_LINE_DESCRIPTION_MAX_LENGTH } from "@/lib/domain/quote";
-import type { QuoteLineField } from "@/lib/domain/quote-form";
-import { VAT_RATES } from "@/lib/domain/quote-totals";
 import type { EditorIds } from "./editor-ids";
 import { RequiredMark } from "./required-mark";
 import {
@@ -18,7 +18,7 @@ type QuoteLineRowProps = {
   base: number | null;
   canRemove: boolean;
   ids: Pick<EditorIds, "line" | "lineError">;
-  onChange: (field: QuoteLineField, value: string) => void;
+  onChange: (field: DocumentLineField, value: string) => void;
   onRemove: () => void;
 };
 
@@ -35,7 +35,7 @@ export function QuoteLineRow({
   const legendId = `${ids.line(line.key, "description")}-legend`;
   const lineErrorId = ids.lineError(line.key, "line");
 
-  function fieldProps(field: QuoteLineField) {
+  function fieldProps(field: DocumentLineField) {
     const hasError = Boolean(line.errors[field]);
     const describedBy = [
       hasError ? ids.lineError(line.key, field) : null,
@@ -51,7 +51,7 @@ export function QuoteLineRow({
     };
   }
 
-  function fieldError(field: QuoteLineField) {
+  function fieldError(field: DocumentLineField) {
     const errors = line.errors[field];
     if (!errors) return null;
     return (
@@ -84,7 +84,7 @@ export function QuoteLineRow({
             type="text"
             autoComplete="off"
             aria-required="true"
-            maxLength={QUOTE_LINE_DESCRIPTION_MAX_LENGTH}
+            maxLength={DOCUMENT_LINE_DESCRIPTION_MAX_LENGTH}
             className={inputClassName}
           />
           {fieldError("description")}

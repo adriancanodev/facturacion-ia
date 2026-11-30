@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { IRPF_RATE_CHOICES, buildIrpfRateOptions } from "@/lib/domain/quote-irpf";
+import { IRPF_RATE_CHOICES, buildIrpfRateOptions } from "@/lib/domain/document-irpf";
 
 describe("buildIrpfRateOptions", () => {
   it("ofrece 0, 7 y 15 %", () => {

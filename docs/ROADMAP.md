@@ -159,7 +159,13 @@ Requisitos:
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
 - **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** = emisión + plazo en días guardado en el borrador (D-B24).
 - **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
-- **Subtareas:** ⏳ 4.1 dominio · ⏳ 4.2 migración · ⏳ 4.3 Server Actions · ⏳ 4.4 interfaz.
+- **Subtareas:** 🟡 4.1 dominio · ⏳ 4.2 migración · ⏳ 4.3 Server Actions · ⏳ 4.4 interfaz.
+- ✅ **4.1a Refactor: lo común a `document-*`** (aprobada por `testing` en la vuelta 1; 490 tests, antes 454):
+  - `document-totals` (`computeDocumentTotals`, `VAT_RATES`…), `document-lines` (Zod: `documentLineSchema`, `documentLinesField(messages)`, `irpfRateField`, `notesField`, `addAmountRangeIssues`, `formDataToDocumentLines`), `document-form` (valores de línea, `groupDocumentIssues(issues, n, headerFields)`, `rawLinesToFormValues`, `storedLinesToFormValues`), `document-irpf`, `document-live-totals` (entrada `{ irpf_rate, lines }`) y `document-summary`;
+  - los mensajes que nombran el documento se pasan al construir el esquema (`QUOTE_MESSAGES` en `quote.ts`); `quote-*` solo conserva la cabecera, los estados y el esquema compuesto;
+  - el texto del `RangeError` interno de los totales dice ahora "documento" (nunca llega a la UI, verificado por `testing`);
+  - mejoras posibles: unificar `LINE_FIELDS` (privado en `document-lines`) con `DOCUMENT_LINE_FIELDS`; construir `LINES_REQUIRED_MESSAGE` de `actions.ts` con `DOCUMENT_LINES_MIN/MAX`; quitar los `export` que nadie usa (`DocumentLineInput`, `DOCUMENT_LINES_MIN`, `LiveDocumentSummary`) si las facturas tampoco los necesitan.
+- ⏳ **4.1b Dominio de facturas:** estados `draft → issued → paid` con "Vencida" calculada, esquema Zod (con `payment_terms_days` 0–120 y sin fecha de emisión), `canConvertToInvoice`/`quoteToInvoiceDraft` y `addDaysToIsoDate`.
 
 ### Feature 5 · PDF de factura ⏳
 - Route Handler que genera el PDF descargable, con los datos del emisor (`business_profiles`) y del cliente (snapshot).
@@ -330,7 +336,7 @@ Requisitos:
 5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
-9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B26 tomadas con el usuario; siguiente la 4.1 (dominio); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
+9. 🟡 **Feature 4 (Facturas):** decisiones D-B23 a D-B26 tomadas con el usuario; 4.1a (refactor `document-*`) hecha; siguiente la 4.1b (dominio de facturas); reutilizar el dominio de líneas/totales, el editor `quote-form/` y `ConfirmDialog` (D-B18).
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---

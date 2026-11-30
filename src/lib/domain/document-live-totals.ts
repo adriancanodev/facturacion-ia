@@ -5,25 +5,30 @@ import {
   parseDecimalToHundredths,
   type Cents,
 } from "./money";
-import type { QuoteFormValues, QuoteLineFormValues } from "./quote-form";
+import type { DocumentLineFormValues } from "./document-form";
 import {
   MAX_IRPF_RATE_HUNDREDTHS,
   VAT_RATES,
   calculateLineBase,
-  computeQuoteTotals,
+  computeDocumentTotals,
   findAmountRangeIssue,
-  type QuoteLineAmounts,
-  type QuoteTotals,
+  type DocumentLineAmounts,
+  type DocumentTotals,
   type VatRate,
-} from "./quote-totals";
+} from "./document-totals";
 
-export type LiveQuoteSummary = Omit<QuoteTotals, "lines">;
+export type LiveDocumentValues = {
+  irpf_rate: string;
+  lines: readonly DocumentLineFormValues[];
+};
 
-export type LiveQuoteTotals = {
+export type LiveDocumentSummary = Omit<DocumentTotals, "lines">;
+
+export type LiveDocumentTotals = {
   lineBases: Array<Cents | null>;
   includedLineCount: number;
   irpfRateHundredths: number | null;
-  summary: LiveQuoteSummary | null;
+  summary: LiveDocumentSummary | null;
   totalTooLarge: boolean;
 };
 
@@ -32,7 +37,7 @@ function parseVatRate(text: string): VatRate | null {
   return VAT_RATES.find((rate) => String(rate) === trimmed) ?? null;
 }
 
-function parseLineAmounts(line: QuoteLineFormValues): QuoteLineAmounts | null {
+function parseLineAmounts(line: DocumentLineFormValues): DocumentLineAmounts | null {
   const quantity = parseDecimalToHundredths(line.quantity, MAX_QUANTITY_HUNDREDTHS);
   const unitPrice = parseDecimalToHundredths(line.unit_price, MAX_AMOUNT_CENTS);
   const vatRate = parseVatRate(line.vat_rate);
@@ -45,7 +50,7 @@ function parseLineAmounts(line: QuoteLineFormValues): QuoteLineAmounts | null {
   };
 }
 
-function lineBaseWithinRange(amounts: QuoteLineAmounts): Cents | null {
+function lineBaseWithinRange(amounts: DocumentLineAmounts): Cents | null {
   const base = calculateLineBase(amounts.quantity_hundredths, amounts.unit_price_cents);
   return base > BigInt(MAX_AMOUNT_CENTS) ? null : bigintToSafeNumber(base);
 }
@@ -56,8 +61,8 @@ function parseIrpfRate(text: string): number | null {
   return result.ok ? result.value : null;
 }
 
-export function computeLiveQuoteTotals(values: QuoteFormValues): LiveQuoteTotals {
-  const includedLines: QuoteLineAmounts[] = [];
+export function computeLiveDocumentTotals(values: LiveDocumentValues): LiveDocumentTotals {
+  const includedLines: DocumentLineAmounts[] = [];
   const lineBases = values.lines.map((line) => {
     const amounts = parseLineAmounts(line);
     if (amounts === null) return null;
@@ -81,6 +86,6 @@ export function computeLiveQuoteTotals(values: QuoteFormValues): LiveQuoteTotals
     return { ...result, summary: null, totalTooLarge: true };
   }
 
-  const { lines: _lines, ...summary } = computeQuoteTotals(includedLines, effectiveIrpfRate);
+  const { lines: _lines, ...summary } = computeDocumentTotals(includedLines, effectiveIrpfRate);
   return { ...result, summary, totalTooLarge: false };
 }

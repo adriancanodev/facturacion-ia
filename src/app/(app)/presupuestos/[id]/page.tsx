@@ -6,15 +6,15 @@ import { QuoteActions, type StatusTransition } from "@/components/quotes/quote-a
 import { QuoteStatusBadge } from "@/components/quotes/quote-status-badge";
 import { requireUser } from "@/lib/auth/session";
 import { formatIsoDate } from "@/lib/domain/date";
+import { hundredthsToCompactText, numericToHundredths } from "@/lib/domain/document-form";
+import { buildDocumentSummary, type DocumentSummary } from "@/lib/domain/document-summary";
 import { formatCents } from "@/lib/domain/money";
-import { hundredthsToCompactText, numericToHundredths } from "@/lib/domain/quote-form";
 import {
   isDeletable,
   isEditable,
   nextStatuses,
   parseQuoteStatus,
 } from "@/lib/domain/quote-status";
-import { buildQuoteSummary, type QuoteSummary } from "@/lib/domain/quote-summary";
 import { changeQuoteStatusAction, deleteQuoteAction } from "@/lib/quotes/actions";
 import type { Tables } from "@/types/database";
 
@@ -86,7 +86,7 @@ async function QuoteDetail({ params }: { params: PageProps<"/presupuestos/[id]">
   if (!quote) notFound();
 
   const lines = linesResult.data;
-  const summary = buildQuoteSummary(quote, lines);
+  const summary = buildDocumentSummary(quote, lines);
   const status = parseQuoteStatus(quote.status);
 
   const transitions: StatusTransition[] = nextStatuses(status).map((to) => ({
@@ -265,7 +265,7 @@ function QuoteLines({ lines }: { lines: readonly QuoteLineRow[] }) {
   );
 }
 
-function QuoteSummaryList({ summary }: { summary: QuoteSummary }) {
+function QuoteSummaryList({ summary }: { summary: DocumentSummary }) {
   return (
     <section aria-labelledby="quote-summary-heading" className="flex flex-col gap-3 md:items-end">
       <h2

@@ -1,6 +1,6 @@
-import { QUOTE_NOTES_MAX_LENGTH } from "@/lib/domain/quote";
+import { DOCUMENT_NOTES_MAX_LENGTH } from "@/lib/domain/document-lines";
 import type { QuoteFieldErrors, QuoteHeaderField } from "@/lib/domain/quote-form";
-import { buildIrpfRateOptions } from "@/lib/domain/quote-irpf";
+import { buildIrpfRateOptions } from "@/lib/domain/document-irpf";
 import type { EditorIds } from "./editor-ids";
 import { RequiredMark } from "./required-mark";
 import { errorTextClassName, inputClassName, labelClassName } from "./styles";
@@ -135,7 +135,7 @@ export function QuoteHeaderFields({
           rows={3}
           value={header.notes}
           onChange={(event) => onChange("notes", event.target.value)}
-          maxLength={QUOTE_NOTES_MAX_LENGTH}
+          maxLength={DOCUMENT_NOTES_MAX_LENGTH}
           className={inputClassName}
         />
         {fieldError("notes")}

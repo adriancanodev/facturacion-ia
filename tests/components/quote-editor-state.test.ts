@@ -5,17 +5,17 @@ import {
   loadEditorState,
   type EditorState,
 } from "@/components/quotes/quote-form/use-quote-editor";
-import { QUOTE_LINES_MAX } from "@/lib/domain/quote";
-import type { QuoteLineErrors, QuoteLineFormValues } from "@/lib/domain/quote-form";
+import type { DocumentLineErrors, DocumentLineFormValues } from "@/lib/domain/document-form";
+import { DOCUMENT_LINES_MAX } from "@/lib/domain/document-lines";
 import type { QuoteFormState } from "@/lib/quotes/types";
 
-function lineValues(description: string): QuoteLineFormValues {
+function lineValues(description: string): DocumentLineFormValues {
   return { description, quantity: "1", unit_price: "10", vat_rate: "21" };
 }
 
 function serverState(
-  lines: QuoteLineFormValues[],
-  lineErrors: QuoteLineErrors[] = lines.map(() => ({})),
+  lines: DocumentLineFormValues[],
+  lineErrors: DocumentLineErrors[] = lines.map(() => ({})),
 ): QuoteFormState {
   return {
     fieldErrors: {},
@@ -51,9 +51,9 @@ describe("editorReducer: add_line", () => {
     expect(next.lines[0]).toBe(state.lines[0]);
   });
 
-  it(`no pasa de ${QUOTE_LINES_MAX} líneas`, () => {
-    const full = stateWithLines(...Array.from({ length: QUOTE_LINES_MAX }, (_, i) => `L${i}`));
-    expect(full.lines).toHaveLength(QUOTE_LINES_MAX);
+  it(`no pasa de ${DOCUMENT_LINES_MAX} líneas`, () => {
+    const full = stateWithLines(...Array.from({ length: DOCUMENT_LINES_MAX }, (_, i) => `L${i}`));
+    expect(full.lines).toHaveLength(DOCUMENT_LINES_MAX);
 
     const next = editorReducer(full, { type: "add_line" });
     expect(next).toBe(full);
@@ -61,9 +61,9 @@ describe("editorReducer: add_line", () => {
 
   it("con una línea menos del máximo, sí añade", () => {
     const almost = stateWithLines(
-      ...Array.from({ length: QUOTE_LINES_MAX - 1 }, (_, i) => `L${i}`),
+      ...Array.from({ length: DOCUMENT_LINES_MAX - 1 }, (_, i) => `L${i}`),
     );
-    expect(editorReducer(almost, { type: "add_line" }).lines).toHaveLength(QUOTE_LINES_MAX);
+    expect(editorReducer(almost, { type: "add_line" }).lines).toHaveLength(DOCUMENT_LINES_MAX);
   });
 });
 

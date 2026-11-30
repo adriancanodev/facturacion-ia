@@ -10,7 +10,7 @@ import {
   type SubmitEvent,
 } from "react";
 import type { QuoteFormValues } from "@/lib/domain/quote-form";
-import { computeLiveQuoteTotals } from "@/lib/domain/quote-live-totals";
+import { computeLiveDocumentTotals } from "@/lib/domain/document-live-totals";
 import type { QuoteFormState } from "@/lib/quotes/types";
 import { buildEditorIds } from "./editor-ids";
 import { QuoteErrorSummary } from "./quote-error-summary";
@@ -54,7 +54,7 @@ function QuoteFormEditor({ action, initialState, clients, submitLabel, cancelHre
   const ids = buildEditorIds(idPrefix);
 
   const values: QuoteFormValues = { ...editor.header, lines: editor.lines.map((line) => line.values) };
-  const live = computeLiveQuoteTotals(values);
+  const live = computeLiveDocumentTotals(values);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -1,10 +1,10 @@
 import { useId } from "react";
+import { hundredthsToCompactText } from "@/lib/domain/document-form";
+import type { LiveDocumentTotals } from "@/lib/domain/document-live-totals";
 import { formatCents } from "@/lib/domain/money";
-import { hundredthsToCompactText } from "@/lib/domain/quote-form";
-import type { LiveQuoteTotals } from "@/lib/domain/quote-live-totals";
 
 type LiveSummaryProps = {
-  live: LiveQuoteTotals;
+  live: LiveDocumentTotals;
   lineCount: number;
 };
 

@@ -1,13 +1,13 @@
 import type { Cents } from "./money";
-import { numericToHundredths } from "./quote-form";
+import { numericToHundredths } from "./document-form";
 import {
-  computeQuoteTotals,
+  computeDocumentTotals,
   isVatRate,
-  type QuoteLineAmounts,
+  type DocumentLineAmounts,
   type VatBreakdownEntry,
-} from "./quote-totals";
+} from "./document-totals";
 
-export type StoredQuoteAmounts = {
+export type StoredDocumentAmounts = {
   irpf_rate: number;
   subtotal: number;
   vat_total: number;
@@ -15,13 +15,13 @@ export type StoredQuoteAmounts = {
   total: number;
 };
 
-export type StoredQuoteLineAmounts = {
+export type StoredDocumentLineAmounts = {
   quantity: number;
   unit_price: number;
   vat_rate: number;
 };
 
-export type QuoteSummary = {
+export type DocumentSummary = {
   subtotal: Cents;
   vatTotal: Cents;
   irpfRateHundredths: number;
@@ -30,25 +30,25 @@ export type QuoteSummary = {
   vatBreakdown: VatBreakdownEntry[] | null;
 };
 
-export function buildQuoteSummary(
-  quote: StoredQuoteAmounts,
-  lines: readonly StoredQuoteLineAmounts[],
-): QuoteSummary {
-  const irpfRateHundredths = numericToHundredths(quote.irpf_rate);
-  const vatTotal = numericToHundredths(quote.vat_total);
+export function buildDocumentSummary(
+  stored: StoredDocumentAmounts,
+  lines: readonly StoredDocumentLineAmounts[],
+): DocumentSummary {
+  const irpfRateHundredths = numericToHundredths(stored.irpf_rate);
+  const vatTotal = numericToHundredths(stored.vat_total);
 
   return {
-    subtotal: numericToHundredths(quote.subtotal),
+    subtotal: numericToHundredths(stored.subtotal),
     vatTotal,
     irpfRateHundredths,
-    irpfTotal: numericToHundredths(quote.irpf_total),
-    total: numericToHundredths(quote.total),
+    irpfTotal: numericToHundredths(stored.irpf_total),
+    total: numericToHundredths(stored.total),
     vatBreakdown: recomputeVatBreakdown(lines, irpfRateHundredths, vatTotal),
   };
 }
 
 function recomputeVatBreakdown(
-  lines: readonly StoredQuoteLineAmounts[],
+  lines: readonly StoredDocumentLineAmounts[],
   irpfRateHundredths: number,
   storedVatTotal: Cents,
 ): VatBreakdownEntry[] | null {
@@ -57,14 +57,14 @@ function recomputeVatBreakdown(
   // Los datos guardados ya pasaron por las restricciones de la BD; si aun así algo no
   // encaja con el dominio, preferimos no mostrar el desglose antes que romper la página.
   try {
-    const amounts: QuoteLineAmounts[] = [];
+    const amounts: DocumentLineAmounts[] = [];
     for (const line of lines) {
       const lineAmounts = toLineAmounts(line);
       if (lineAmounts === null) return null;
       amounts.push(lineAmounts);
     }
 
-    const totals = computeQuoteTotals(amounts, irpfRateHundredths);
+    const totals = computeDocumentTotals(amounts, irpfRateHundredths);
     return totals.vat_total === storedVatTotal ? totals.vat_breakdown : null;
   } catch (error) {
     if (error instanceof RangeError) return null;
@@ -72,7 +72,7 @@ function recomputeVatBreakdown(
   }
 }
 
-function toLineAmounts(line: StoredQuoteLineAmounts): QuoteLineAmounts | null {
+function toLineAmounts(line: StoredDocumentLineAmounts): DocumentLineAmounts | null {
   if (!isVatRate(line.vat_rate)) return null;
   return {
     quantity_hundredths: numericToHundredths(line.quantity),

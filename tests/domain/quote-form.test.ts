@@ -2,13 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { quoteFormDataToInput, quoteInputSchema } from "@/lib/domain/quote";
 import {
-  DEFAULT_VAT_RATE,
   emptyQuoteFormValues,
-  emptyQuoteLineValues,
   groupQuoteIssues,
-  hundredthsToCompactText,
-  hundredthsToFixedText,
-  numericToHundredths,
   quoteFormDataToValues,
   storedQuoteToFormValues,
   type StoredQuote,
@@ -23,16 +18,6 @@ function formDataFrom(entries: Array<[string, string]>): FormData {
 }
 
 describe("valores vacíos", () => {
-  it("una línea vacía lleva IVA 21 % por defecto", () => {
-    expect(DEFAULT_VAT_RATE).toBe(21);
-    expect(emptyQuoteLineValues()).toEqual({
-      description: "",
-      quantity: "",
-      unit_price: "",
-      vat_rate: "21",
-    });
-  });
-
   it("el formulario vacío empieza con una línea y sin IRPF", () => {
     const values = emptyQuoteFormValues();
     expect(values.lines).toHaveLength(1);
@@ -189,52 +174,6 @@ describe("groupQuoteIssues", () => {
       "vat_rate",
     ]);
     expect(errors.formErrors).toEqual([]);
-  });
-});
-
-describe("numericToHundredths", () => {
-  it.each([
-    [0, 0],
-    [0.01, 1],
-    [0.1, 10],
-    [12.5, 1250],
-    [15, 1500],
-    [1583.25, 158325],
-    [9999999999.99, 999999999999],
-  ])("%d → %i centésimas", (value, expected) => {
-    expect(numericToHundredths(value)).toBe(expected);
-  });
-
-  it.each([0.001, -1, Number.NaN, Number.POSITIVE_INFINITY, 1e21])(
-    "rechaza %d (más de 2 decimales, negativo o no representable)",
-    (value) => {
-      expect(() => numericToHundredths(value)).toThrow(RangeError);
-    },
-  );
-});
-
-describe("texto del formulario", () => {
-  it.each([
-    [0, "0,00"],
-    [1, "0,01"],
-    [1250, "12,50"],
-    [100000, "1000,00"],
-  ])("fijo: %i → %j", (value, expected) => {
-    expect(hundredthsToFixedText(value)).toBe(expected);
-  });
-
-  it.each([
-    [0, "0"],
-    [1, "0,01"],
-    [10, "0,1"],
-    [100, "1"],
-    [750, "7,5"],
-    [1000, "10"],
-    [1500, "15"],
-    [10050, "100,5"],
-    [10000, "100"],
-  ])("compacto: %i → %j", (value, expected) => {
-    expect(hundredthsToCompactText(value)).toBe(expected);
   });
 });
 

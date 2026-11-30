@@ -1,5 +1,5 @@
 import { parseDecimalToHundredths } from "./money";
-import { MAX_IRPF_RATE_HUNDREDTHS } from "./quote-totals";
+import { MAX_IRPF_RATE_HUNDREDTHS } from "./document-totals";
 
 export const IRPF_RATE_CHOICES = ["0", "7", "15"] as const;
 

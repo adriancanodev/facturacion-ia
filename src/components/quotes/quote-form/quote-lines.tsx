@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { QUOTE_LINES_MAX } from "@/lib/domain/quote";
-import type { QuoteLineField } from "@/lib/domain/quote-form";
+import type { DocumentLineField } from "@/lib/domain/document-form";
+import { DOCUMENT_LINES_MAX } from "@/lib/domain/document-lines";
 import type { EditorIds } from "./editor-ids";
 import { QuoteLineRow } from "./quote-line-row";
 import { errorTextClassName, secondaryButtonClassName } from "./styles";
@@ -11,7 +11,7 @@ type QuoteLinesProps = {
   lineBases: readonly (number | null)[];
   linesErrors: readonly string[] | undefined;
   ids: EditorIds;
-  onChangeLine: (key: string, field: QuoteLineField, value: string) => void;
+  onChangeLine: (key: string, field: DocumentLineField, value: string) => void;
   onAddLine: () => string;
   onRemoveLine: (key: string) => void;
 };
@@ -42,7 +42,7 @@ export function QuoteLines({
     onRemoveLine(key);
   }
 
-  const canAddLine = lines.length < QUOTE_LINES_MAX;
+  const canAddLine = lines.length < DOCUMENT_LINES_MAX;
   const canRemoveLine = lines.length > 1;
 
   return (
@@ -56,7 +56,7 @@ export function QuoteLines({
           Líneas
         </h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {lines.length} de {QUOTE_LINES_MAX}
+          {lines.length} de {DOCUMENT_LINES_MAX}
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export function QuoteLines({
         </button>
         {!canAddLine && (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Has llegado al máximo de {QUOTE_LINES_MAX} líneas.
+            Has llegado al máximo de {DOCUMENT_LINES_MAX} líneas.
           </p>
         )}
       </div>

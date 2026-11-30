@@ -1,21 +1,20 @@
 import { useReducer, useState } from "react";
-import { QUOTE_LINES_MAX } from "@/lib/domain/quote";
 import {
-  emptyQuoteLineValues,
-  type QuoteFormValues,
-  type QuoteHeaderField,
-  type QuoteLineErrors,
-  type QuoteLineField,
-  type QuoteLineFormValues,
-} from "@/lib/domain/quote-form";
+  emptyDocumentLineValues,
+  type DocumentLineErrors,
+  type DocumentLineField,
+  type DocumentLineFormValues,
+} from "@/lib/domain/document-form";
+import { DOCUMENT_LINES_MAX } from "@/lib/domain/document-lines";
+import type { QuoteFormValues, QuoteHeaderField } from "@/lib/domain/quote-form";
 import type { QuoteFormState } from "@/lib/quotes/types";
 
 export type HeaderValues = Omit<QuoteFormValues, "lines">;
 
 export type EditorLine = {
   key: string;
-  values: QuoteLineFormValues;
-  errors: QuoteLineErrors;
+  values: DocumentLineFormValues;
+  errors: DocumentLineErrors;
 };
 
 export type EditorState = {
@@ -27,7 +26,7 @@ export type EditorState = {
 export type EditorAction =
   | { type: "load"; state: QuoteFormState }
   | { type: "set_header"; field: QuoteHeaderField; value: string }
-  | { type: "set_line"; key: string; field: QuoteLineField; value: string }
+  | { type: "set_line"; key: string; field: DocumentLineField; value: string }
   | { type: "add_line" }
   | { type: "remove_line"; key: string };
 
@@ -37,7 +36,7 @@ export function lineKey(index: number): string {
 
 export function loadEditorState(state: QuoteFormState, previous: EditorState | null): EditorState {
   const { lines: lineValues, ...header } = state.values;
-  const sourceLines = lineValues.length > 0 ? lineValues : [emptyQuoteLineValues()];
+  const sourceLines = lineValues.length > 0 ? lineValues : [emptyDocumentLineValues()];
   let nextKey = previous?.nextKey ?? 0;
 
   const lines = sourceLines.map((values, index) => {
@@ -64,12 +63,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ),
       };
     case "add_line":
-      if (state.lines.length >= QUOTE_LINES_MAX) return state;
+      if (state.lines.length >= DOCUMENT_LINES_MAX) return state;
       return {
         ...state,
         lines: [
           ...state.lines,
-          { key: lineKey(state.nextKey), values: emptyQuoteLineValues(), errors: {} },
+          { key: lineKey(state.nextKey), values: emptyDocumentLineValues(), errors: {} },
         ],
         nextKey: state.nextKey + 1,
       };
@@ -94,7 +93,7 @@ export function useQuoteEditor(initialState: QuoteFormState, serverState: QuoteF
     dispatch({ type: "set_header", field, value });
   }
 
-  function setLine(key: string, field: QuoteLineField, value: string) {
+  function setLine(key: string, field: DocumentLineField, value: string) {
     dispatch({ type: "set_line", key, field, value });
   }
 
