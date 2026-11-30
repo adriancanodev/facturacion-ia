@@ -157,7 +157,7 @@ Requisitos:
 - **Estados guardados:** `draft | issued | paid`. **"Vencida" se calcula:** `issued` y `due_date < hoy` (ver D-B4).
 - **Bloqueo de edición** una vez emitida, con triggers en la BD (ver D-B3).
 - Al emitir se copian los datos del cliente en `client_snapshot jsonb` (ver D-B5).
-- **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** editable en borrador, por defecto emisión + 30 días (D-B24).
+- **Fecha de emisión = hoy**, la pone `issue_invoice()` (D-B23). **Vencimiento** = emisión + plazo en días guardado en el borrador (D-B24).
 - **Desde cero o desde un presupuesto aceptado**, con una sola factura por presupuesto y el aviso "Facturación parcial: próximamente" (D-B25). "Cobrada" no se puede deshacer (D-B26).
 - **Subtareas:** ⏳ 4.1 dominio · ⏳ 4.2 migración · ⏳ 4.3 Server Actions · ⏳ 4.4 interfaz.
 
@@ -283,7 +283,9 @@ Requisitos:
   - Las keys de las líneas son `line-N` con un contador que solo crece, no el índice.
 - **D-B23 · La fecha de emisión la pone `issue_invoice()` con la fecha de hoy y no se puede elegir.**
   - **Por qué:** el orden de los números debe coincidir con el de las fechas. Si se pudiera elegir, la `2026-0005` podría quedar con una fecha anterior a la `2026-0004`.
-- **D-B24 · `due_date` editable en el borrador; por defecto, emisión + 30 días.**
+- **D-B24 · El borrador guarda un plazo de pago en días (`payment_terms_days`, 30 por defecto, 0–120) y no una fecha de vencimiento.** `issue_invoice()` asigna a la vez `number`, `issue_date` (hoy) y `due_date = issue_date + plazo`; en el borrador las tres son `null`.
+  - **Por qué:** el borrador no tiene fecha de emisión, así que cualquier fecha guardada en él quedaría vieja o habría que sobrescribirla. Con `null` el dato nunca miente, y no hace falta validar que el vencimiento sea anterior a la emisión. Es como trabajan los ERP ("pago a 30 días"). La UI muestra "se asignará al emitir (hoy sería …)".
+  - Se pierde poder elegir una fecha exacta arbitraria (decisión del usuario).
 - **D-B25 · Una factura por presupuesto (`unique` en `quote_id`), solo desde presupuestos aceptados.** También se pueden crear facturas sin presupuesto.
   - **Por qué:** la facturación parcial (por hitos o anticipos) es real, pero complica el MVP. Se muestra el aviso "Facturación parcial: próximamente" para dejar claro que se conoce el caso (decisión del usuario). Si se borra el borrador, el presupuesto se puede volver a convertir.
 - **D-B26 · "Cobrada" es definitivo en el MVP** (no hay vuelta a `issued`), así el trigger de bloqueo queda más simple.
