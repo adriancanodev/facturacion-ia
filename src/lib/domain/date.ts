@@ -28,3 +28,55 @@ export function isoDateInTimeZone(instant: Date, timeZone: string): string {
 
   return `${part("year").padStart(4, "0")}-${part("month")}-${part("day")}`;
 }
+
+const MIN_YEAR = 1;
+const MAX_YEAR = 9999;
+
+type IsoDateParts = { year: number; month: number; day: number };
+
+function utcMidnight({ year, month, day }: IsoDateParts): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date;
+}
+
+function partsOf(date: Date): IsoDateParts {
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+  };
+}
+
+function toIsoDate({ year, month, day }: IsoDateParts): string {
+  const pad = (value: number, length: number) => String(value).padStart(length, "0");
+  return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
+}
+
+function parseIsoDate(isoDate: string): IsoDateParts | null {
+  const match = ISO_DATE_PATTERN.exec(isoDate);
+  if (!match) return null;
+  const parts = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  if (parts.year < MIN_YEAR) return null;
+  return toIsoDate(partsOf(utcMidnight(parts))) === isoDate ? parts : null;
+}
+
+export function isValidIsoDate(value: string): boolean {
+  return parseIsoDate(value) !== null;
+}
+
+export function addDaysToIsoDate(isoDate: string, days: number): string {
+  const parts = parseIsoDate(isoDate);
+  if (parts === null) {
+    throw new RangeError(`addDaysToIsoDate: fecha no válida: ${JSON.stringify(isoDate)}`);
+  }
+  if (!Number.isSafeInteger(days)) {
+    throw new RangeError(`addDaysToIsoDate: el número de días debe ser entero: ${days}`);
+  }
+
+  const result = partsOf(utcMidnight({ ...parts, day: parts.day + days }));
+  if (!(result.year >= MIN_YEAR && result.year <= MAX_YEAR)) {
+    throw new RangeError("addDaysToIsoDate: el resultado sale del rango de años 0001–9999.");
+  }
+  return toIsoDate(result);
+}
