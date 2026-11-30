@@ -110,3 +110,9 @@ export function dueDateFromTerms(issueDate: string, paymentTermsDays: number): s
   }
   return addDaysToIsoDate(issueDate, paymentTermsDays);
 }
+
+export function dueDateHintFromTermsText(issueDate: string, rawTerms: string): string | null {
+  const terms = paymentTermsDaysField.safeParse(rawTerms);
+  if (!terms.success) return null;
+  return dueDateFromTerms(issueDate, terms.data);
+}

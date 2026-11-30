@@ -8,6 +8,7 @@ import {
   PAYMENT_TERMS_MAX,
   PAYMENT_TERMS_MIN,
   dueDateFromTerms,
+  dueDateHintFromTermsText,
   invoiceFormDataToInput,
   invoiceInputSchema,
   paymentTermsDaysField,
@@ -289,5 +290,29 @@ describe("dueDateFromTerms", () => {
 
   it("lanza RangeError con una fecha de emisión no válida", () => {
     expect(() => dueDateFromTerms("30/11/2026", 30)).toThrow(RangeError);
+  });
+});
+
+describe("dueDateHintFromTermsText", () => {
+  it.each([
+    ["2026-11-30", "0", "2026-11-30"],
+    ["2026-11-30", "30", "2026-12-30"],
+    ["2026-11-30", " 15 ", "2026-12-15"],
+    ["2026-11-30", "030", "2026-12-30"],
+    ["2026-11-30", "120", "2027-03-30"],
+    ["2028-01-30", "30", "2028-02-29"],
+  ])("%s con plazo %j vence el %s", (issueDate, rawTerms, expected) => {
+    expect(dueDateHintFromTermsText(issueDate, rawTerms)).toBe(expected);
+  });
+
+  it.each(["", "   ", "abc", "30 días", "1,5", "1.5", "-1", "121", "1e2"])(
+    "devuelve null con un plazo no válido: %j",
+    (rawTerms) => {
+      expect(dueDateHintFromTermsText("2026-11-30", rawTerms)).toBeNull();
+    },
+  );
+
+  it("lanza RangeError con una fecha de emisión no válida y un plazo válido", () => {
+    expect(() => dueDateHintFromTermsText("2026-02-30", "30")).toThrow(RangeError);
   });
 });

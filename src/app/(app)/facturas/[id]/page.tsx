@@ -12,6 +12,7 @@ import { formatPaymentTermsDays, invoiceClientForDisplay } from "@/lib/domain/in
 import {
   invoiceDisplayStatus,
   isInvoiceDeletable,
+  isInvoiceEditable,
   nextInvoiceStatuses,
   parseInvoiceStatus,
 } from "@/lib/domain/invoice-status";
@@ -29,6 +30,9 @@ type InvoiceLineRow = Pick<
   Tables<"invoice_lines">,
   "id" | "description" | "quantity" | "unit_price" | "vat_rate" | "base"
 >;
+
+const editLinkClassName =
+  "inline-flex h-11 items-center justify-center rounded-full border border-zinc-300 px-5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100";
 
 const linkClassName =
   "font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:text-zinc-50 dark:hover:text-zinc-300 dark:focus-visible:outline-zinc-100";
@@ -112,6 +116,19 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
             {invoice.number === null ? "Factura en borrador" : `Factura ${invoice.number}`}
           </h1>
           <InvoiceStatusBadge status={displayStatus} />
+          {isInvoiceEditable(status) && (
+            <Link
+              href={`/facturas/${invoice.id}/editar`}
+              aria-label={
+                client
+                  ? `Editar el borrador de factura para ${client.name}`
+                  : "Editar el borrador de factura"
+              }
+              className={`${editLinkClassName} sm:ml-auto`}
+            >
+              Editar
+            </Link>
+          )}
         </div>
 
         <dl className="grid gap-4 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">

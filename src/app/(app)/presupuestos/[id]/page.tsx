@@ -2,19 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { CreateInvoiceButton } from "@/components/quotes/create-invoice-button";
 import { QuoteActions, type StatusTransition } from "@/components/quotes/quote-actions";
 import { QuoteStatusBadge } from "@/components/quotes/quote-status-badge";
-import { requireUser } from "@/lib/auth/session";
+import { requireUser, type AuthenticatedContext } from "@/lib/auth/session";
 import { formatIsoDate } from "@/lib/domain/date";
 import { hundredthsToCompactText, numericToHundredths } from "@/lib/domain/document-form";
 import { buildDocumentSummary, type DocumentSummary } from "@/lib/domain/document-summary";
+import { canConvertToInvoice } from "@/lib/domain/invoice-from-quote";
 import { formatCents } from "@/lib/domain/money";
-import {
-  isDeletable,
-  isEditable,
-  nextStatuses,
-  parseQuoteStatus,
-} from "@/lib/domain/quote-status";
+import { isDeletable, isEditable, nextStatuses, parseQuoteStatus } from "@/lib/domain/quote-status";
+import { createInvoiceFromQuoteAction } from "@/lib/invoices/actions";
 import { changeQuoteStatusAction, deleteQuoteAction } from "@/lib/quotes/actions";
 import type { Tables } from "@/types/database";
 
@@ -94,6 +92,9 @@ async function QuoteDetail({ params }: { params: PageProps<"/presupuestos/[id]">
     action: changeQuoteStatusAction.bind(null, quote.id, to),
   }));
   const deleteAction = isDeletable(status) ? deleteQuoteAction.bind(null, quote.id) : null;
+  const invoiceLookup = canConvertToInvoice(status)
+    ? await findQuoteInvoice(supabase, quote.id)
+    : null;
 
   return (
     <article className="flex flex-col gap-6">
@@ -157,10 +158,61 @@ async function QuoteDetail({ params }: { params: PageProps<"/presupuestos/[id]">
         deleteAction={deleteAction}
       />
 
+      {invoiceLookup && <QuoteInvoicing quoteId={quote.id} lookup={invoiceLookup} />}
+
       <QuoteLines lines={lines} />
 
       <QuoteSummaryList summary={summary} />
     </article>
+  );
+}
+
+type QuoteInvoiceLookup =
+  | { ok: true; invoice: { id: string; number: string | null } | null }
+  | { ok: false };
+
+async function findQuoteInvoice(
+  supabase: AuthenticatedContext["supabase"],
+  quoteId: string,
+): Promise<QuoteInvoiceLookup> {
+  const { data, error } = await supabase
+    .from("invoices")
+    .select("id, number")
+    .eq("quote_id", quoteId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("QuoteDetail: select de la factura del presupuesto falló", { code: error.code });
+    return { ok: false };
+  }
+  return { ok: true, invoice: data };
+}
+
+function QuoteInvoicing({ quoteId, lookup }: { quoteId: string; lookup: QuoteInvoiceLookup }) {
+  return (
+    <section
+      aria-label="Facturación del presupuesto"
+      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      {!lookup.ok ? (
+        <p
+          role="alert"
+          className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+        >
+          No hemos podido comprobar si este presupuesto ya tiene factura. Recarga la página en unos
+          segundos.
+        </p>
+      ) : lookup.invoice ? (
+        <Link href={`/facturas/${lookup.invoice.id}`} className={editLinkClassName}>
+          {lookup.invoice.number
+            ? `Ver factura ${lookup.invoice.number}`
+            : "Ver factura en borrador"}
+        </Link>
+      ) : (
+        <CreateInvoiceButton action={createInvoiceFromQuoteAction.bind(null, quoteId)} />
+      )}
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">Facturación parcial: próximamente.</p>
+    </section>
   );
 }
 

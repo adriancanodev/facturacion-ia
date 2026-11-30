@@ -16,9 +16,17 @@ const DRAFT_LABEL = "Borrador";
 export default function InvoicesPage() {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-        Facturas
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          Facturas
+        </h1>
+        <Link
+          href="/facturas/nuevo"
+          className="inline-flex h-11 items-center justify-center rounded-full bg-zinc-900 px-5 text-sm font-medium text-white transition-colors hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:focus-visible:outline-zinc-100"
+        >
+          Nueva factura
+        </Link>
+      </div>
 
       <Suspense fallback={<InvoiceListSkeleton />}>
         <InvoiceList />
@@ -190,6 +198,11 @@ function NoInvoices() {
       <p className="text-zinc-700 dark:text-zinc-300">Aún no tienes facturas.</p>
       <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
         Cuando crees una, aparecerá aquí con su número, cliente, fechas, total y estado.
+      </p>
+      <p className="mt-2">
+        <Link href="/facturas/nuevo" className={linkClassName}>
+          Crea tu primera factura
+        </Link>
       </p>
     </div>
   );
