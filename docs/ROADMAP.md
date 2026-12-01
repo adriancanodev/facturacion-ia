@@ -200,9 +200,9 @@ Requisitos:
   - `components/invoices/`: `InvoiceStatusBadge` e `InvoiceActions` (Emitir, Marcar como cobrada y Borrar, con `ConfirmDialog`; `key={status}` para que se monte de nuevo tras el cambio). Los botones dependen del estado guardado, así que una vencida muestra "Marcar como cobrada". "Facturas" está en la navegación;
   - mejoras posibles: extraer a `components/documents/` lo duplicado con presupuestos (badge, `ConfirmActionButton`, tabla de líneas, resumen); mover el foco al `h1` después de emitir o cobrar; `overflow-x-auto` en la navegación (a 360 px cabe muy justa); `error.tsx` en `(app)`; no pedir el join `clients` en emitidas.
 
-### Feature 5 · PDF de factura 🟡
+### Feature 5 · PDF de factura ✅
 - Route Handler que genera el PDF descargable. Los datos del emisor y del cliente salen solo de los snapshots que se guardan al emitir (`issuer_snapshot` y `client_snapshot`, D-B30).
-- **Subtareas:** ✅ 5.1 dominio (`buildInvoicePdfData`) · ✅ 5.2 Route Handler `GET /facturas/[id]/pdf`, documento PDF y botón "Descargar PDF" en la ficha. Pendiente: la verificación manual del usuario.
+- **Subtareas:** ✅ 5.1 dominio (`buildInvoicePdfData`) · ✅ 5.2 Route Handler `GET /facturas/[id]/pdf`, documento PDF y botón "Descargar PDF" en la ficha. Verificada a mano por el usuario (commit `1ca8954`).
 - Contenido mínimo legal (RD 1619/2012, art. 6): número, fecha de emisión, emisor y cliente (nombre, NIF y domicilio), líneas, base, tipo y cuota de IVA desglosados por tipo, IRPF y total. Además, vencimiento, notas y contacto si lo hay.
 - ✅ **5.1 Dominio del PDF** (aprobada por `testing` en la vuelta 1; 804 tests, antes 720):
   - `invoice-pdf.ts`: `buildInvoicePdfData(invoice, lines)` → `{ ok: true, data } | { ok: false, error: "invoice_not_issued" }`. `data` lleva `fileName`, `title`, fechas DD/MM/AAAA, `issuer`/`client`, líneas e importes ya formateados, `totals` (`vatBreakdown` o null si no cuadra con lo guardado, el mismo criterio que la ficha; `irpf` null si el tipo es 0) y `notes`;
@@ -218,8 +218,22 @@ Requisitos:
   - ficha: `<a href download>` "Descargar PDF" (no `<Link>`, para evitar el prefetch), solo en emitidas y cobradas;
   - mejoras posibles: en un caso límite, la cabecera de la tabla podría salir sin filas si los totales caen solos en una página nueva; e2e de la descarga cuando haya Playwright.
 
-### Feature 6 · Panel ⏳
-- Facturado en el mes y en el año, pendiente de cobro y facturas vencidas. Se calcula con `SUM(total)` sobre las cabeceras.
+### Feature 6 · Panel 🟡
+- Facturado en el mes y en el año (base imponible), pendiente de cobro y vencidas (total, con número de facturas), más una lista de hasta 5 facturas vencidas con enlace. Se suma en TS sobre las cabeceras (D-B36, D-B37).
+- **Subtareas:** ✅ 6.1 dominio (`buildDashboardSummary`) · ✅ 6.2 página `/dashboard` (sustituye a la provisional). Pendiente: la verificación manual del usuario.
+- ✅ **6.1 Dominio del panel** (aprobada por `testing` en la vuelta 1; 859 tests, antes 804):
+  - `dashboard-summary.ts`: `buildDashboardSummary(invoices, today)` → `{ billedThisMonth, billedThisYear, pending, overdue }`, cada uno con `{ cents, formatted, count }`, más `overdueList` (hasta 5, por `due_date` ascendente y luego año/secuencia; con `clientName`, `dueDate` formateada, `total` y `daysOverdueLabel`);
+  - facturado = `subtotal` de las `issued` + `paid` con el mismo AAAA-MM o AAAA que hoy; pendiente y vencidas = `total` de las `issued` (de cualquier año); los borradores se ignoran. Reutiliza `isOverdue`;
+  - validación: estado y fechas en todas las filas que no son borrador (lanza un error, D-B21); el número en todas las vencidas; el snapshot solo en las 5 que se muestran (no influye en ningún importe);
+  - `daysBetweenIsoDates`, con aritmética entera y sin `Date`;
+  - **Para la 6.2:** `select("id, number, status, issue_date, due_date, subtotal, total, client_snapshot")` (se puede excluir `draft` en la consulta); `today = isoDateInTimeZone(new Date(), BUSINESS_TIME_ZONE)` dentro de Suspense;
+  - mejoras posibles: mover `daysBetweenIsoDates` a `date.ts` (que ya tiene el mismo patrón ISO); exportar un único `INVOICE_NUMBER_PATTERN` (ahora está duplicado en `invoice-pdf.ts` y `dashboard-summary.ts`).
+- ✅ **6.2 Página del panel** (aprobada por `testing` en la vuelta 1; 897 tests, antes 859):
+  - `/dashboard` (◐ PPR): `h1` estático; dentro de Suspense van `requireUser` → la consulta sin borradores (`.neq("status","draft")`) → `today` en hora de Madrid → `buildDashboardSummary`. Muestra el mes en curso, 4 tarjetas (`dl`; 1, 2 o 4 columnas; "Vencidas" en rojo y además con texto), la lista de vencidas (tarjetas en móvil y tabla desde `md`) y un estado vacío con enlaces;
+  - `components/dashboard/`: `StatCard` y `OverdueInvoicesList`, los dos Server Components;
+  - dominio: `formatMonthAndYear` (en `date.ts`, sin `Date` ni ICU) e `invoice-count.ts` (`formatInvoiceCount` y `formatUnpaidInvoiceCount`);
+  - cifras con un seed creado el 01/12/2026, comprobadas por `testing` contra el SQL: mes 0,00 €; año 1.218,80 € (3); pendiente 937,09 € (2); vencidas 566,76 € (1, hace 10 días);
+  - mejoras posibles: `error.tsx` en `(app)` (los datos corruptos muestran la página genérica de Next); filtros en `/facturas` (`?estado=vencida`) para los enlaces de las tarjetas.
 
 ### Feature 7 · Presupuesto con IA ⏳
 - **Qué:** el usuario escribe texto libre (por ejemplo, "Para Acme: 3 horas de consultoría a 50 € y una licencia anual de 200 €"). La IA devuelve un **borrador** (cliente encontrado o propuesto, y líneas) que el usuario revisa antes de guardar. **La IA nunca guarda nada sola.**
@@ -367,6 +381,12 @@ Requisitos:
   - Alternativas descartadas: `pdf-lib`/`pdfkit` (dibujo por coordenadas; `pdfkit` tiene problemas de bundling de fuentes), Chrome headless (unos 50 MB y arranques en frío lentos) y `window.print()` (no lo genera el servidor).
 - **D-B35 · Solo hay PDF de facturas emitidas y cobradas; un borrador da 404.**
   - **Por qué:** el PDF lee solo los snapshots (D-B30), y un borrador no tiene ni número ni snapshots. Una vista previa obligaría a mantener una segunda fuente de datos.
+- **D-B36 · Los totales del panel se suman en TS (dominio) sobre las cabeceras de las facturas que no son borrador, no con `SUM` en SQL.**
+  - **Por qué:** no hace falta migración, la regla de "vencida" (fecha de hoy en Madrid, D-B4) sigue en un solo sitio y se testea con Vitest. Leer las filas en lugar de un agregado es irrelevante con el volumen de un autónomo.
+  - Alternativa descartada: una función RPC con `SUM`. Revisar si el volumen creciera a decenas de miles de facturas.
+- **D-B37 · "Facturado" es la base imponible (sin IVA ni IRPF); "Pendiente de cobro" y "Vencidas" usan el total.**
+  - **Por qué:** el IVA no es un ingreso del autónomo (se ingresa a Hacienda), y la base es lo que cuenta para el IRPF y el modelo 130. Lo pendiente sí es lo que el cliente tiene que pagar.
+  - Alternativas descartadas: el total en todas las tarjetas (infla la facturación) o mostrar las dos cifras (más ruido).
 
 ### C. Infraestructura
 - **D-C1 · Funciones de Vercel en `arn1` (Estocolmo)**, junto a Supabase (`eu-north-1`), fijadas en `vercel.json`.
@@ -408,7 +428,8 @@ Requisitos:
 6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
 9. ✅ **Feature 4 (Facturas)** terminada y verificada por el usuario (4.1 a 4.4c; último commit `3f70bdc`).
-10. 🟡 **Feature 5 (PDF de factura):** decisiones D-B34 y D-B35 tomadas; 5.1 (dominio) y 5.2 (Route Handler, PDF y botón) hechas; pendiente la verificación manual del usuario.
+10. ✅ **Feature 5 (PDF de factura)** terminada y verificada por el usuario (5.1 y 5.2; commit `1ca8954`).
+11. 🟡 **Feature 6 (Panel):** decisiones D-B36 y D-B37 tomadas; 6.1 (dominio) y 6.2 (página) hechas; pendiente la verificación manual del usuario.
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---

@@ -80,3 +80,26 @@ export function addDaysToIsoDate(isoDate: string, days: number): string {
   }
   return toIsoDate(result);
 }
+
+const MONTH_NAMES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+] as const;
+
+export function formatMonthAndYear(isoDate: string): string {
+  const parts = parseIsoDate(isoDate);
+  if (parts === null) {
+    throw new RangeError(`formatMonthAndYear: fecha no válida: ${JSON.stringify(isoDate)}`);
+  }
+  return `${MONTH_NAMES[parts.month - 1]} de ${String(parts.year).padStart(4, "0")}`;
+}

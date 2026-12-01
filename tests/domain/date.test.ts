@@ -4,6 +4,7 @@ import {
   BUSINESS_TIME_ZONE,
   addDaysToIsoDate,
   formatIsoDate,
+  formatMonthAndYear,
   isValidIsoDate,
   isoDateInTimeZone,
 } from "@/lib/domain/date";
@@ -165,4 +166,42 @@ describe("addDaysToIsoDate", () => {
     expect(() => addDaysToIsoDate("0001-01-01", -1)).toThrow(RangeError);
     expect(() => addDaysToIsoDate("2026-11-30", 1e12)).toThrow(RangeError);
   });
+});
+
+describe("formatMonthAndYear", () => {
+  it("devuelve el mes en español con mayúscula inicial y el año", () => {
+    expect(formatMonthAndYear("2026-12-01")).toBe("Diciembre de 2026");
+  });
+
+  it.each([
+    ["2026-01-31", "Enero de 2026"],
+    ["2026-02-28", "Febrero de 2026"],
+    ["2026-03-15", "Marzo de 2026"],
+    ["2026-04-30", "Abril de 2026"],
+    ["2026-05-01", "Mayo de 2026"],
+    ["2026-06-15", "Junio de 2026"],
+    ["2026-07-15", "Julio de 2026"],
+    ["2026-08-15", "Agosto de 2026"],
+    ["2026-09-15", "Septiembre de 2026"],
+    ["2026-10-25", "Octubre de 2026"],
+    ["2026-11-30", "Noviembre de 2026"],
+    ["2026-12-31", "Diciembre de 2026"],
+  ])("%s → %s", (isoDate, expected) => {
+    expect(formatMonthAndYear(isoDate)).toBe(expected);
+  });
+
+  it("acepta el 29 de febrero de un año bisiesto", () => {
+    expect(formatMonthAndYear("2028-02-29")).toBe("Febrero de 2028");
+  });
+
+  it("conserva las 4 cifras en años pequeños", () => {
+    expect(formatMonthAndYear("0050-07-01")).toBe("Julio de 0050");
+  });
+
+  it.each(["", "2026-02-29", "2026-13-01", "2026-00-10", "01/12/2026", "2026-12-01T00:00:00Z"])(
+    "lanza RangeError con una fecha no válida: %j",
+    (value) => {
+      expect(() => formatMonthAndYear(value)).toThrow(RangeError);
+    },
+  );
 });
