@@ -4,9 +4,9 @@ const FEATURES = [
   "Clientes",
   "Presupuestos con IVA e IRPF",
   "Facturas con numeración correlativa",
-  "PDF de presupuestos y facturas",
+  "PDF de facturas",
   "Panel con el resumen de tu negocio",
-  "Presupuestos generados con IA",
+  "Envío de facturas por WhatsApp",
 ];
 
 export default function Home() {
@@ -15,7 +15,7 @@ export default function Home() {
       <section className="flex w-full max-w-2xl flex-col gap-8 rounded-2xl bg-white p-6 shadow-sm sm:p-10 dark:bg-zinc-900">
         <header className="flex flex-col gap-3">
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-            Facturación IA
+            Facturación
           </h1>
           <p className="text-lg leading-7 text-zinc-700 dark:text-zinc-300">
             Un mini-ERP de facturación para autónomos y pymes.

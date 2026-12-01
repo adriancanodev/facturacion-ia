@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Facturación IA · Mini-ERP para autónomos y pymes",
+  title: "Facturación · Mini-ERP para autónomos y pymes",
   description:
-    "Gestiona clientes, presupuestos con IVA e IRPF, facturas y PDF. Incluye presupuestos generados con IA. Pruébalo con una demo sin registro.",
+    "Gestiona clientes, presupuestos con IVA e IRPF, facturas con PDF y envío por WhatsApp. Pruébalo con una demo sin registro.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

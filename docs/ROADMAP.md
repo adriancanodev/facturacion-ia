@@ -466,5 +466,6 @@ Requisitos:
 | 8 · Calidad y entrega | ✅ | README, responsive, e2e y despliegue final probado en producción |
 
 - **Descartado del alcance:** presupuesto con IA y exportación a CSV (D-D6).
+- **Ajuste final:** la portada y los metadatos ya no anuncian IA ni PDF de presupuestos; el nombre visible es "Facturación" (el repositorio sigue llamándose `facturacion-ia`).
 - **Tests:** 949 unitarios (Vitest) y 6 e2e (Playwright: 5 en escritorio y 1 en móvil).
 - **Mejoras posibles:** cada feature lista las suyas; el README recoge las principales. Además, `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist.
