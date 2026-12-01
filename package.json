@@ -10,7 +10,8 @@
     "migration": "supabase db push --remote",
     "migration-list": "supabase migration list --remote",
     "types": "supabase gen types typescript --remote --schema public > src/types/database.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
@@ -23,6 +24,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -257,7 +257,12 @@ Requisitos:
 - **Tests unitarios** del dominio con Vitest.
 - **Tests e2e** de los flujos clave en escritorio y móvil con Playwright. Cada test usa su propio usuario demo.
 - **README cuidado** (ver la sección 5) y despliegue final en Vercel.
-- **Subtareas:** ✅ 8.1 README en español para los evaluadores (demo https://facturacion-ia-five.vercel.app/, repo público y contacto; aprobado por `testing` en la vuelta 1, que verificó cada ruta, script, versión, botón, D-xx y el recorrido contra el seed) · ✅ 8.2 revisión responsive (aprobada por `testing` en la vuelta 1; revisión estática, pendiente la verificación del usuario con DevTools) · ⏳ 8.3 e2e con Playwright · ⏳ retoque final del README y despliegue.
+- **Subtareas:** ✅ 8.1 README en español para los evaluadores (demo https://facturacion-ia-five.vercel.app/, repo público y contacto; aprobado por `testing` en la vuelta 1, que verificó cada ruta, script, versión, botón, D-xx y el recorrido contra el seed) · ✅ 8.2 revisión responsive (aprobada por `testing` en la vuelta 1; revisión estática, pendiente la verificación del usuario con DevTools) · ✅ 8.3 e2e con Playwright (D-C9) · ⏳ retoque final del README y despliegue.
+- ✅ **8.3 E2E con Playwright** (D-C9; aprobada por `testing` en la vuelta 1; 6/6 en unos 28 s):
+  - `@playwright/test` 1.65 (solo Chromium); `playwright.config.ts` con los proyectos `desktop` y `mobile` (Pixel 7, `*.mobile.spec.ts`), `workers` 1, `retries` 0, `es-ES`/Madrid y `webServer` (build + start) solo si no hay `BASE_URL`; script `npm run test:e2e`;
+  - `tests/e2e/`: `access`, `clients`, `quote-to-invoice`, `invoice-lifecycle` (el pendiente del panel se compara en céntimos con el valor inicial), `invoice-pdf-whatsapp` (descarga real `%PDF-`, 404 del borrador y `href` de `wa.me`) y `responsive.mobile`. `helpers.ts` con `startDemo`/`endDemo` (`afterEach`, siempre se pulsa "Salir");
+  - 6 usuarios demo por ejecución. En Chromium headless no hay `navigator.share`, así que el flujo 5 es determinista;
+  - mejoras posibles: nombre accesible en `StatCard` (hoy el test localiza la tarjeta por `dt`/`dd`); `addInitScript` que quite `navigator.share` para poder usar `--headed`; esperar a que exista "Total" antes de leer el resumen en `invoice-lifecycle`.
 - ✅ **8.2 Responsive** (cálculo sobre 328 px útiles a 360 px):
   - navegación: `gap-4 sm:gap-6` (antes desbordaba: ~331 px frente a 328), `overflow-x-auto` contenido en el `ul`, `NavLink` desplaza la barra al enlace activo y el foco se dibuja por dentro (`-outline-offset-2`, necesario porque el `overflow` lo recortaba);
   - "Salir": `h-11 sm:h-10` (44 px en móvil);
@@ -420,6 +425,9 @@ Requisitos:
   - **Por qué:** con Cache Components, al navegar la página se oculta y no se desmonta (`preserving-ui-state.md`), y se conservan el estado de React y el DOM de los inputs. Un input no controlado que el usuario ya tocó ignora un `defaultValue` nuevo.
   - **Los formularios no conservan borradores** (decisión del usuario): al salir, por cualquier vía, se descarta lo no guardado. Al ocultarse, el formulario se vuelve a montar. Edición: además `key` derivada de `updated_at`, para que `useActionState` arranque con los datos frescos.
   - En los e2e, localizar los elementos con `getByRole`/visibles, porque Activity deja el DOM oculto en la página.
+- **D-C9 · E2E con Playwright: build local (`npm run build && npm start` desde `webServer`) contra el Supabase remoto, con `BASE_URL` opcional para lanzarlos contra Vercel. Flujos 1-5 en escritorio y el 6 (responsive) en móvil emulado; cada test crea su usuario demo y pulsa "Salir" al terminar.**
+  - **Por qué:** se prueba el código antes del push. No hay Supabase local (sin Docker, D-C4). El límite de 30 registros anónimos por hora y por IP (D-A5) obliga a gastar pocos usuarios: ~6 por ejecución, unas 5 ejecuciones por hora. "Salir" borra el usuario en cascada, como haría un evaluador; si un test falla a medias, lo limpia el cron de 24 h.
+  - Alternativas descartadas: solo contra Vercel (detecta tarde); los flujos completos también en móvil (~11 usuarios por ejecución); dejar la limpieza al cron.
 - **D-C4 · Sin Docker:** las migraciones se aplican directamente al proyecto remoto con `npm run migration`. Solo las aplica el usuario.
 
 ### D. Proceso
@@ -451,7 +459,7 @@ Requisitos:
 10. ✅ **Feature 5 (PDF de factura)** terminada y verificada por el usuario (5.1 y 5.2; commit `1ca8954`).
 11. ✅ **Feature 6 (Panel)** terminada y verificada por el usuario (6.1 y 6.2; commit `b5ee28c`).
 12. ✅ **Feature 7 (WhatsApp)** terminada y verificada por el usuario (7.1 `5bc135d` y 7.2 `2f12789`).
-13. 🟡 **Feature 8 (Calidad y entrega):** 8.1 (README) y 8.2 (responsive) hechas; siguiente 8.3 (e2e). Para el retoque final del README: actualizar la cifra de tests y el aviso de e2e; añadir `app` a la lista de `components/`; citar D-B30 junto a D-B35 en la decisión del PDF.
+13. 🟡 **Feature 8 (Calidad y entrega):** 8.1 (README), 8.2 (responsive) y 8.3 (e2e) hechas; siguiente: retoque final del README y despliegue. Para el retoque final del README: actualizar la cifra de tests y quitar el aviso de e2e pendientes; documentar `npm run test:e2e` (6 usuarios por ejecución, límite de 30 por hora, `BASE_URL` para lanzarlos contra Vercel, `npx playwright install chromium`, no tener `next dev` abierto); añadir `app` a la lista de `components/`; citar D-B30 junto a D-B35 en la decisión del PDF.
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
