@@ -1,4 +1,4 @@
-# facturacion-ia: mini-ERP de facturación con IA
+# facturacion-ia: mini-ERP de facturación
 
 Este archivo lo cargan **todos** los agentes del proyecto: el orquestador (agente principal) y los subagentes `develop` y `testing`.
 
@@ -22,8 +22,8 @@ Reglas de Next.js 16 para agentes (generadas por `next dev`, de obligado cumplim
   - presupuestos con IVA (21/10/4/0 %) e IRPF;
   - facturas con numeración correlativa sin huecos (`2026-0001`) y bloqueo tras emitir;
   - PDF y panel;
-  - presupuesto generado con IA (Gemini, salida validada con Zod; la IA solo extrae datos y los totales los calcula el dominio);
-  - integraciones simuladas: WhatsApp (`wa.me`) y CSV.
+  - envío simulado por WhatsApp (enlace `wa.me` con el mensaje ya escrito).
+  - La IA y la exportación a CSV se descartaron (ver D-D6 en `docs/ROADMAP.md`).
 - **Acceso:** sin login con email. El botón "Probar la demo" crea un **usuario anónimo** de Supabase con datos de ejemplo. Se borra al pulsar "Salir" o, como máximo, a las 24 h (pg_cron).
 - **Se trabaja por features:** el modelo de datos se crea solo cuando una feature lo necesita.
 
@@ -33,9 +33,10 @@ Reglas de Next.js 16 para agentes (generadas por `next dev`, de obligado cumplim
 - ✅ **Feature 2, clientes:** tabla `clients` con RLS (sin borrado), validación NIF/NIE/CIF en el dominio (Zod + Vitest), Server Actions y UI en el route group `(app)` (listado con búsqueda segura, alta y edición).
 - ✅ **Feature 3, presupuestos:** dominio, migración, Server Actions e interfaz (listado, ficha, editor y modal de borrado).
 - ✅ **Feature 4, facturas:** numeración sin huecos y bloqueo tras emitir en la BD, snapshots de emisor y cliente, Server Actions, editor compartido con presupuestos (`components/documents/document-form/`), listado y ficha con Emitir/Cobrar/Borrar, y "Crear factura" desde un presupuesto aceptado.
-- 🟡 **Feature 5, PDF de factura:** en curso (ver `docs/ROADMAP.md`).
+- ✅ **Feature 5, PDF de factura:** `@react-pdf/renderer` en el Route Handler `GET /facturas/[id]/pdf`, solo para emitidas y cobradas, leyendo los snapshots.
+- ✅ **Feature 6, panel:** `/dashboard` con facturado del mes y del año (base imponible), pendiente de cobro, vencidas y lista de vencidas; cálculo en el dominio.
+- 🟡 **Feature 7, WhatsApp:** en curso (ver `docs/ROADMAP.md`).
 - ⏳ **Pendiente:**
-  - panel → IA → integraciones;
   - responsive y tests e2e;
   - README.
 
@@ -62,8 +63,6 @@ src/
     domain/            lógica de negocio PURA (IVA, IRPF, totales, estados, numeración): sin React ni Supabase
     supabase/          client.ts (createBrowserSupabase) · server.ts (createServerSupabase) · proxy.ts (updateSession)
     auth/              Server Actions de acceso y requireUser()
-    ai/                interfaz AIProvider + implementación de Gemini
-    integrations/      interfaz IntegrationProvider + WhatsApp y CSV
   types/database.ts    tipos GENERADOS de la BD (no se editan a mano)
   proxy.ts             proxy de Next 16: refresca la sesión y redirige
 supabase/
@@ -73,7 +72,7 @@ tests/                 tests unitarios (Vitest) y e2e (Playwright)
 ```
 
 ### Reglas de arquitectura
-- **Lecturas** en Server Components. **Escrituras** en Server Actions. **PDF y CSV** en Route Handlers.
+- **Lecturas** en Server Components. **Escrituras** en Server Actions. **PDF** en Route Handlers.
 - **Supabase:**
   - en el servidor, siempre `createServerSupabase()`;
   - `createBrowserSupabase()` solo en componentes `"use client"`.
