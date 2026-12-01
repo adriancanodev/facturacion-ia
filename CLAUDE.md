@@ -36,7 +36,8 @@ Reglas de Next.js 16 para agentes (generadas por `next dev`, de obligado cumplim
 - ✅ **Feature 5, PDF de factura:** `@react-pdf/renderer` en el Route Handler `GET /facturas/[id]/pdf`, solo para emitidas y cobradas, leyendo los snapshots.
 - ✅ **Feature 6, panel:** `/dashboard` con facturado del mes y del año (base imponible), pendiente de cobro, vencidas y lista de vencidas; cálculo en el dominio.
 - ✅ **Feature 7, WhatsApp:** enlace `wa.me` con el mensaje (o recordatorio si está vencida) y, donde el navegador lo permite, la Web Share API para compartir el PDF adjunto.
-- 🟡 **Feature 8, calidad y entrega:** README para evaluadores, revisión responsive y 6 e2e con Playwright hechos; falta el despliegue final.
+- ✅ **Feature 8, calidad y entrega:** README para evaluadores, revisión responsive, 6 e2e con Playwright y despliegue final probado en producción.
+- **Proyecto terminado.** Cualquier cambio nuevo empieza registrándolo en `docs/ROADMAP.md`.
 
 ## 2. Stack (versiones reales, ver `package.json`)
 

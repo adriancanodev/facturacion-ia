@@ -258,12 +258,12 @@ Requisitos:
 
 ### ~~Presupuesto con IA~~ y ~~Exportar a CSV~~ · descartadas (D-D6)
 
-### Feature 8 · Calidad y entrega 🟡
+### Feature 8 · Calidad y entrega ✅
 - **Responsive:** escritorio y móvil.
 - **Tests unitarios** del dominio con Vitest.
 - **Tests e2e** de los flujos clave en escritorio y móvil con Playwright. Cada test usa su propio usuario demo.
 - **README cuidado** para los evaluadores y despliegue final en Vercel.
-- **Subtareas:** ✅ 8.1 README en español para los evaluadores (demo https://facturacion-ia-five.vercel.app/, repo público y contacto; aprobado por `testing` en la vuelta 1, que verificó cada ruta, script, versión, botón, D-xx y el recorrido contra el seed) · ✅ 8.2 revisión responsive (aprobada por `testing` en la vuelta 1; revisión estática con lista de comprobación en DevTools para el usuario) · ✅ 8.3 e2e con Playwright (D-C9) · ✅ 8.4 retoque final del README (aprobado por `testing` en la vuelta 1: e2e documentados, árbol, stack y D-B30) · ⏳ despliegue final (push y recorrido en producción, por parte del usuario).
+- **Subtareas:** ✅ 8.1 README en español para los evaluadores (demo https://facturacion-ia-five.vercel.app/, repo público y contacto; aprobado por `testing` en la vuelta 1, que verificó cada ruta, script, versión, botón, D-xx y el recorrido contra el seed) · ✅ 8.2 revisión responsive (aprobada por `testing` en la vuelta 1; revisión estática con lista de comprobación en DevTools para el usuario) · ✅ 8.3 e2e con Playwright (D-C9) · ✅ 8.4 retoque final del README (aprobado por `testing` en la vuelta 1: e2e documentados, árbol, stack y D-B30) · ✅ despliegue final: push y recorrido completo en producción probados por el usuario.
 - ✅ **8.2 Responsive** (cálculo sobre 328 px útiles a 360 px):
   - navegación: `gap-4 sm:gap-6` (antes desbordaba: ~331 px frente a 328), `overflow-x-auto` contenido en el `ul`, `NavLink` desplaza la barra al enlace activo y el foco se dibuja por dentro (`-outline-offset-2`, necesario porque el `overflow` lo recortaba);
   - "Salir": `h-11 sm:h-10` (44 px en móvil);
@@ -452,6 +452,8 @@ Requisitos:
 
 ## 4. Estado final
 
+**Proyecto terminado.** Todas las features del alcance están hechas, verificadas por el usuario y desplegadas en https://facturacion-ia-five.vercel.app/.
+
 | Feature | Estado | Commit de cierre |
 |---|---|---|
 | 1 · Acceso demo | ✅ | `605eb23` |
@@ -461,8 +463,8 @@ Requisitos:
 | 5 · PDF de factura | ✅ | `1ca8954` |
 | 6 · Panel | ✅ | `b5ee28c` |
 | 7 · WhatsApp | ✅ | `2f12789` |
-| 8 · Calidad y entrega | 🟡 | README, responsive y e2e hechos; falta el despliegue final (push y recorrido en producción) |
+| 8 · Calidad y entrega | ✅ | README, responsive, e2e y despliegue final probado en producción |
 
 - **Descartado del alcance:** presupuesto con IA y exportación a CSV (D-D6).
-- **Tests:** 934 unitarios (Vitest) y 6 e2e (Playwright: 5 en escritorio y 1 en móvil).
+- **Tests:** 949 unitarios (Vitest) y 6 e2e (Playwright: 5 en escritorio y 1 en móvil).
 - **Mejoras posibles:** cada feature lista las suyas; el README recoge las principales. Además, `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist.
