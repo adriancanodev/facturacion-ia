@@ -235,7 +235,7 @@ Requisitos:
   - cifras con un seed creado el 01/12/2026, comprobadas por `testing` contra el SQL: mes 0,00 €; año 1.218,80 € (3); pendiente 937,09 € (2); vencidas 566,76 € (1, hace 10 días);
   - mejoras posibles: `error.tsx` en `(app)` (los datos corruptos muestran la página genérica de Next); filtros en `/facturas` (`?estado=vencida`) para los enlaces de las tarjetas.
 
-### Feature 7 · Enviar factura por WhatsApp 🟡
+### Feature 7 · Enviar factura por WhatsApp ✅
 - Botón **"Enviar por WhatsApp"** en la ficha de una factura emitida: abre `https://wa.me/?text=…` con el mensaje ya escrito (número, cliente, importe y vencimiento). Si la factura está vencida, el texto es un **recordatorio de pago**.
 - **Sin número de teléfono:** el usuario elige el contacto en WhatsApp (D-B38). No se puede adjuntar ni enlazar el PDF: `wa.me` solo admite texto y la URL del PDF exige sesión.
 - La lógica (texto y URL codificada) es una función pura del dominio con tests, sin `IntegrationProvider` (D-D6).
@@ -244,7 +244,7 @@ Requisitos:
   - el formato `wa.me/?text=urlencodedtext` sale de la FAQ oficial "How to use click to chat" (whatsapp.com/faq/en/general/26000030);
   - ficha: `<a target="_blank" rel="noopener noreferrer">` "Enviar por WhatsApp" / "Recordar pago por WhatsApp", solo si el estado guardado es `issued`. Es un Server Component, sin JavaScript en el cliente;
   - mejoras posibles: que el dominio reciba céntimos y la fecha ISO y formatee él mismo; `aria-label` que empiece por el texto visible (WCAG 2.5.3; pasa lo mismo en "Descargar PDF").
-- ✅ **7.2 Compartir el PDF con la Web Share API** (D-B39; aprobada por `testing` en la vuelta 1; 934 tests, antes 912). Pendiente: la verificación del usuario en un móvil real (HTTPS):
+- ✅ **7.2 Compartir el PDF con la Web Share API** (D-B39; aprobada por `testing` en la vuelta 1; 934 tests, antes 912). Verificada por el usuario (commit `2f12789`). En macOS se abre la hoja de compartir del sistema, y WhatsApp solo aparece si la app de escritorio tiene activada su extensión (WhatsApp Web no puede aparecer). El usuario lo da por bueno:
   - `components/invoices/share-invoice-button.tsx` (cliente): el render inicial es el enlace `wa.me` de la 7.1, sin hydration mismatch. Tras montar descarga el PDF y, si `canShare({ files })` lo acepta, cambia a un botón "Compartir factura" / "Recordar pago" que llama a `share({ files, text, title })` (el primer `await` del manejador). `AbortError` no hace nada; ante otro error vuelve al enlace con un aviso `role="alert"` y el foco en él;
   - dominio: `invoice-share.ts` (`buildInvoiceShareLabels` e `isShareCancellation`) y `invoicePdfFileName`/`invoicePdfTitle` exportados desde `invoice-pdf.ts`;
   - `aria-label` que empiezan por el texto visible (WCAG 2.5.3), también en el enlace;
@@ -443,7 +443,8 @@ Requisitos:
 9. ✅ **Feature 4 (Facturas)** terminada y verificada por el usuario (4.1 a 4.4c; último commit `3f70bdc`).
 10. ✅ **Feature 5 (PDF de factura)** terminada y verificada por el usuario (5.1 y 5.2; commit `1ca8954`).
 11. ✅ **Feature 6 (Panel)** terminada y verificada por el usuario (6.1 y 6.2; commit `b5ee28c`).
-12. 🟡 **Feature 7 (WhatsApp):** 7.1 verificada (commit `5bc135d`); 7.2 (compartir el PDF, D-B39) aprobada; pendiente la prueba del usuario en un móvil.
+12. ✅ **Feature 7 (WhatsApp)** terminada y verificada por el usuario (7.1 `5bc135d` y 7.2 `2f12789`).
+13. ⏳ **Feature 8 (Calidad y entrega):** siguiente.
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
