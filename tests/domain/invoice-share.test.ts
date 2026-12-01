@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInvoiceShareLabels, isShareCancellation } from "@/lib/domain/invoice-share";
+import {
+  buildInvoiceShareLabels,
+  isPdfContentType,
+  isShareCancellation,
+  resolveShareButtonMode,
+} from "@/lib/domain/invoice-share";
 
 describe("buildInvoiceShareLabels", () => {
   it("usa textos de envío si la factura no está vencida", () => {
@@ -68,5 +73,62 @@ describe("isShareCancellation", () => {
 
   it.each([null, undefined, "AbortError", 0, {}])("es false para valores no error (%j)", (value) => {
     expect(isShareCancellation(value)).toBe(false);
+  });
+});
+
+describe("resolveShareButtonMode", () => {
+  it.each(["loading", "ready", "failed"] as const)(
+    "con capacidad desconocida (SSR o hidratación) es pending, pdf=%s",
+    (pdfStatus) => {
+      expect(resolveShareButtonMode(null, pdfStatus)).toBe("pending");
+    },
+  );
+
+  it.each(["loading", "ready", "failed"] as const)(
+    "sin capacidad es siempre el enlace wa.me, pdf=%s",
+    (pdfStatus) => {
+      expect(resolveShareButtonMode(false, pdfStatus)).toBe("link");
+    },
+  );
+
+  it("con capacidad y el PDF descargándose, el botón de compartir espera", () => {
+    expect(resolveShareButtonMode(true, "loading")).toBe("share-preparing");
+  });
+
+  it("con capacidad y el PDF listo, el botón de compartir está activo", () => {
+    expect(resolveShareButtonMode(true, "ready")).toBe("share-ready");
+  });
+
+  it("con capacidad pero el PDF fallido, vuelve al enlace wa.me", () => {
+    expect(resolveShareButtonMode(true, "failed")).toBe("link");
+  });
+});
+
+describe("isPdfContentType", () => {
+  it("acepta application/pdf", () => {
+    expect(isPdfContentType("application/pdf")).toBe(true);
+  });
+
+  it("acepta parámetros, espacios y mayúsculas", () => {
+    expect(isPdfContentType("Application/PDF; charset=binary")).toBe(true);
+    expect(isPdfContentType("  application/pdf  ")).toBe(true);
+  });
+
+  it("rechaza HTML (p. ej., una redirección al login)", () => {
+    expect(isPdfContentType("text/html; charset=utf-8")).toBe(false);
+  });
+
+  it("rechaza texto plano (la respuesta 404 del Route Handler)", () => {
+    expect(isPdfContentType("text/plain; charset=utf-8")).toBe(false);
+  });
+
+  it("rechaza la cabecera ausente o vacía", () => {
+    expect(isPdfContentType(null)).toBe(false);
+    expect(isPdfContentType("")).toBe(false);
+  });
+
+  it("rechaza tipos que solo se parecen", () => {
+    expect(isPdfContentType("application/pdfx")).toBe(false);
+    expect(isPdfContentType("application/x-pdf")).toBe(false);
   });
 });

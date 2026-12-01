@@ -249,7 +249,12 @@ Requisitos:
   - `components/invoices/share-invoice-button.tsx` (cliente): el render inicial es el enlace `wa.me` de la 7.1, sin hydration mismatch. Tras montar descarga el PDF y, si `canShare({ files })` lo acepta, cambia a un botón "Compartir factura" / "Recordar pago" que llama a `share({ files, text, title })` (el primer `await` del manejador). `AbortError` no hace nada; ante otro error vuelve al enlace con un aviso `role="alert"` y el foco en él;
   - dominio: `invoice-share.ts` (`buildInvoiceShareLabels` e `isShareCancellation`) y `invoicePdfFileName`/`invoicePdfTitle` exportados desde `invoice-pdf.ts`;
   - `aria-label` que empiezan por el texto visible (WCAG 2.5.3), también en el enlace;
-  - mejoras posibles: comprobar `Content-Type: application/pdf` antes de crear el `File` (con una redirección a HTML se compartiría un archivo corrupto); descargar el PDF solo cuando el botón entre en pantalla.
+  - mejora posible: descargar el PDF solo cuando el botón entre en pantalla.
+- ✅ **7.3 Sin parpadeo en el botón de compartir** (aprobada por `testing` en la vuelta 1; 949 tests, antes 934). Antes, en Safari, el botón salía como "Enviar por WhatsApp" hasta que llegaba el PDF:
+  - la capacidad (`navigator.canShare`, síncrona) se lee con `useSyncExternalStore` (`null` en SSR e hidratación, el valor real en el cliente) y ya no espera a la descarga del PDF;
+  - `resolveShareButtonMode` (dominio) decide entre `pending` (hueco invisible más `<noscript>` con `wa.me`), `share-preparing` ("Compartir factura" deshabilitado con `aria-busy`), `share-ready` (el mismo texto, habilitado) y `link` (sin capacidad o con fallo);
+  - `isPdfContentType`: si la respuesta no es `application/pdf`, pasa a enlace;
+  - mejoras posibles: `aria-disabled` en lugar de `disabled` para que el estado ocupado se anuncie también con Tab; el hueco reservado usa el texto del enlace (unos píxeles de diferencia en `sm+`).
 
 ### ~~Presupuesto con IA~~ y ~~Exportar a CSV~~ · descartadas (D-D6)
 

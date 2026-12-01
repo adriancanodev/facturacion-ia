@@ -39,3 +39,24 @@ export function isShareCancellation(error: unknown): boolean {
     error.name === "AbortError"
   );
 }
+
+export type ShareCapability = boolean | null;
+
+export type SharePdfStatus = "loading" | "ready" | "failed";
+
+export type ShareButtonMode = "pending" | "link" | "share-preparing" | "share-ready";
+
+export function resolveShareButtonMode(
+  capability: ShareCapability,
+  pdfStatus: SharePdfStatus,
+): ShareButtonMode {
+  if (capability === null) return "pending";
+  if (!capability || pdfStatus === "failed") return "link";
+  return pdfStatus === "ready" ? "share-ready" : "share-preparing";
+}
+
+export function isPdfContentType(contentType: string | null): boolean {
+  if (contentType === null) return false;
+  const mediaType = contentType.split(";")[0]?.trim().toLowerCase();
+  return mediaType === "application/pdf";
+}
