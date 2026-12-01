@@ -16,6 +16,7 @@ import {
   nextInvoiceStatuses,
   parseInvoiceStatus,
 } from "@/lib/domain/invoice-status";
+import { buildInvoiceWhatsAppMessage, buildWhatsAppUrl } from "@/lib/domain/invoice-whatsapp";
 import { formatCents } from "@/lib/domain/money";
 import {
   deleteInvoiceAction,
@@ -98,6 +99,26 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
   const today = isoDateInTimeZone(new Date(), BUSINESS_TIME_ZONE);
   const displayStatus = invoiceDisplayStatus(status, invoice.due_date, today);
   const client = invoiceClientForDisplay(status, invoice.client_snapshot, invoice.clients);
+  const isInvoiceOverdue = displayStatus === "overdue";
+
+  const whatsAppLink =
+    status === "issued" && invoice.number !== null && invoice.due_date !== null && client
+      ? {
+          href: buildWhatsAppUrl(
+            buildInvoiceWhatsAppMessage({
+              invoiceNumber: invoice.number,
+              clientName: client.name,
+              formattedTotal: formatCents(summary.total),
+              formattedDueDate: formatIsoDate(invoice.due_date),
+              isOverdue: isInvoiceOverdue,
+            }),
+          ),
+          text: isInvoiceOverdue ? "Recordar pago por WhatsApp" : "Enviar por WhatsApp",
+          ariaLabel: isInvoiceOverdue
+            ? `Recordar el pago de la factura ${invoice.number} por WhatsApp (se abre en una pestaña nueva)`
+            : `Enviar la factura ${invoice.number} por WhatsApp (se abre en una pestaña nueva)`,
+        }
+      : null;
 
   const next = nextInvoiceStatuses(status);
   const issueAction = next.includes("issued") ? issueInvoiceAction.bind(null, invoice.id) : null;
@@ -138,6 +159,17 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
               className={`${editLinkClassName} sm:ml-auto`}
             >
               Descargar PDF
+            </a>
+          )}
+          {whatsAppLink && (
+            <a
+              href={whatsAppLink.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={whatsAppLink.ariaLabel}
+              className={editLinkClassName}
+            >
+              {whatsAppLink.text}
             </a>
           )}
         </div>
