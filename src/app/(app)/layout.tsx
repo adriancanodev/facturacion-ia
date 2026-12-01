@@ -13,7 +13,7 @@ const NAV_ITEMS = [
 ] as const;
 
 const navLinkClassName =
-  "inline-flex h-11 items-center border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100";
+  "inline-flex h-11 items-center border-b-2 px-1 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100";
 const navLinkActiveClassName =
   "border-amber-500 text-zinc-900 dark:text-zinc-50";
 const navLinkInactiveClassName =
@@ -37,9 +37,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         aria-label="Secciones"
         className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
       >
-        <ul className="mx-auto flex w-full max-w-5xl gap-6 px-4 sm:px-8">
+        <ul className="mx-auto flex w-full max-w-5xl gap-4 overflow-x-auto px-4 sm:gap-6 sm:px-8">
           {NAV_ITEMS.map((item) => (
-            <li key={item.href}>
+            <li key={item.href} className="shrink-0">
               <Suspense
                 fallback={
                   <Link
@@ -108,7 +108,7 @@ function ProfileHeaderSkeleton() {
         />
         <div
           aria-hidden="true"
-          className="h-10 w-20 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800"
+          className="h-11 w-20 shrink-0 animate-pulse rounded-full bg-zinc-200 sm:h-10 dark:bg-zinc-800"
         />
       </div>
     </header>

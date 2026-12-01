@@ -252,11 +252,18 @@ Requisitos:
 
 ### ~~Presupuesto con IA~~ y ~~Exportar a CSV~~ · descartadas (D-D6)
 
-### Feature 8 · Calidad y entrega ⏳
+### Feature 8 · Calidad y entrega 🟡
 - **Responsive:** escritorio y móvil.
 - **Tests unitarios** del dominio con Vitest.
 - **Tests e2e** de los flujos clave en escritorio y móvil con Playwright. Cada test usa su propio usuario demo.
 - **README cuidado** (ver la sección 5) y despliegue final en Vercel.
+- **Subtareas:** ✅ 8.1 README en español para los evaluadores (demo https://facturacion-ia-five.vercel.app/, repo público y contacto; aprobado por `testing` en la vuelta 1, que verificó cada ruta, script, versión, botón, D-xx y el recorrido contra el seed) · ✅ 8.2 revisión responsive (aprobada por `testing` en la vuelta 1; revisión estática, pendiente la verificación del usuario con DevTools) · ⏳ 8.3 e2e con Playwright · ⏳ retoque final del README y despliegue.
+- ✅ **8.2 Responsive** (cálculo sobre 328 px útiles a 360 px):
+  - navegación: `gap-4 sm:gap-6` (antes desbordaba: ~331 px frente a 328), `overflow-x-auto` contenido en el `ul`, `NavLink` desplaza la barra al enlace activo y el foco se dibuja por dentro (`-outline-offset-2`, necesario porque el `overflow` lo recortaba);
+  - "Salir": `h-11 sm:h-10` (44 px en móvil);
+  - fichas de factura y presupuesto: `dl` con `grid-cols-1` (evita que una URL o una palabra larga ensanche la página); los botones de la cabecera de la factura ocupan todo el ancho en móvil;
+  - editor de líneas: la fila de columnas empieza en `lg` y no en `md` (a 768 px la descripción medía ~58 px); en `lg+` queda idéntico;
+  - mejoras posibles: enlaces de texto con un objetivo táctil de ~20 px ("Volver a…", "Editar" en las tarjetas); la etiqueta "Importe de la línea N" ocupa dos líneas en la tarjeta; `globals.css` fuerza Arial e ignora Geist.
 
 ---
 
@@ -416,7 +423,7 @@ Requisitos:
 - **D-C4 · Sin Docker:** las migraciones se aplican directamente al proyecto remoto con `npm run migration`. Solo las aplica el usuario.
 
 ### D. Proceso
-- **D-D1 · Historial honesto.** El setup inicial (Next, Supabase, Vercel y la migración `demo_access`) se hizo manualmente. Desde el commit `feat: sistema de agentes orquestador, develop y testing`, el desarrollo pasa por el ciclo Orquestador → Develop → Testing. **No se reescribe el historial.**
+- **D-D1 · Historial honesto.** El setup inicial (Next, Supabase, Vercel y la migración `demo_access`) se hizo manualmente. Desde el commit `89b4a14 feat: claude agents` (el sistema de agentes orquestador, develop y testing), el desarrollo pasa por el ciclo Orquestador → Develop → Testing. **No se reescribe el historial.**
 - **D-D2 · El código anterior a los agentes se audita con `testing`** contra las directrices, en lugar de rehacerse.
 - **D-D3 · `develop` no toca el índice de git** (`git add`, `git rm --cached`…), regla en `.claude/agents/develop.md`.
   - **Por qué:** en la 3.4b `develop` hizo `git rm --cached` para no dejar un test borrado en el staging. Era correcto, pero el staging es del usuario.
@@ -444,7 +451,7 @@ Requisitos:
 10. ✅ **Feature 5 (PDF de factura)** terminada y verificada por el usuario (5.1 y 5.2; commit `1ca8954`).
 11. ✅ **Feature 6 (Panel)** terminada y verificada por el usuario (6.1 y 6.2; commit `b5ee28c`).
 12. ✅ **Feature 7 (WhatsApp)** terminada y verificada por el usuario (7.1 `5bc135d` y 7.2 `2f12789`).
-13. ⏳ **Feature 8 (Calidad y entrega):** siguiente.
+13. 🟡 **Feature 8 (Calidad y entrega):** 8.1 (README) y 8.2 (responsive) hechas; siguiente 8.3 (e2e). Para el retoque final del README: actualizar la cifra de tests y el aviso de e2e; añadir `app` a la lista de `components/`; citar D-B30 junto a D-B35 en la decisión del PDF.
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---

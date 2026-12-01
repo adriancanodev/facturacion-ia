@@ -66,10 +66,9 @@ export function DocumentLines({
         </p>
       )}
 
-      {/* Cabecera de columnas solo visual en escritorio; cada campo tiene su label. */}
       <div
         aria-hidden="true"
-        className="hidden gap-3 px-3 text-sm font-medium text-zinc-600 md:grid md:grid-cols-[minmax(0,1fr)_6rem_8rem_6rem_8rem_7rem] dark:text-zinc-400"
+        className="hidden gap-3 px-3 text-sm font-medium text-zinc-600 lg:grid lg:grid-cols-[minmax(0,1fr)_6rem_8rem_6rem_8rem_7rem] dark:text-zinc-400"
       >
         <span>Descripción</span>
         <span>Cantidad</span>

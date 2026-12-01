@@ -66,17 +66,17 @@ export function DocumentLineRow({
       <div
         role="group"
         aria-labelledby={legendId}
-        className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 md:grid md:grid-cols-[minmax(0,1fr)_6rem_8rem_6rem_8rem_7rem] md:items-start md:p-3 dark:border-zinc-800 dark:bg-zinc-900"
+        className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_6rem_8rem_6rem_8rem_7rem] lg:items-start lg:p-3 dark:border-zinc-800 dark:bg-zinc-900"
       >
         <p
           id={legendId}
-          className="text-sm font-semibold text-zinc-900 md:sr-only dark:text-zinc-50"
+          className="text-sm font-semibold text-zinc-900 lg:sr-only dark:text-zinc-50"
         >
           Línea {position}
         </p>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={ids.line(line.key, "description")} className={`${labelClassName} md:sr-only`}>
+          <label htmlFor={ids.line(line.key, "description")} className={`${labelClassName} lg:sr-only`}>
             Descripción de la línea {position} <RequiredMark />
           </label>
           <input
@@ -90,9 +90,9 @@ export function DocumentLineRow({
           {fieldError("description")}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:contents">
+        <div className="grid grid-cols-2 gap-3 lg:contents">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={ids.line(line.key, "quantity")} className={`${labelClassName} md:sr-only`}>
+            <label htmlFor={ids.line(line.key, "quantity")} className={`${labelClassName} lg:sr-only`}>
               Cantidad de la línea {position} <RequiredMark />
             </label>
             <input
@@ -107,7 +107,7 @@ export function DocumentLineRow({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={ids.line(line.key, "unit_price")} className={`${labelClassName} md:sr-only`}>
+            <label htmlFor={ids.line(line.key, "unit_price")} className={`${labelClassName} lg:sr-only`}>
               Precio unitario de la línea {position} (€) <RequiredMark />
             </label>
             <input
@@ -122,7 +122,7 @@ export function DocumentLineRow({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={ids.line(line.key, "vat_rate")} className={`${labelClassName} md:sr-only`}>
+            <label htmlFor={ids.line(line.key, "vat_rate")} className={`${labelClassName} lg:sr-only`}>
               IVA de la línea {position}
             </label>
             <select {...fieldProps("vat_rate")} className={inputClassName}>
@@ -138,8 +138,8 @@ export function DocumentLineRow({
             {fieldError("vat_rate")}
           </div>
 
-          <p className="flex flex-col gap-1.5 text-right md:justify-center md:py-2">
-            <span className="text-sm font-medium text-zinc-900 md:sr-only dark:text-zinc-100">
+          <p className="flex flex-col gap-1.5 text-right lg:justify-center lg:py-2">
+            <span className="text-sm font-medium text-zinc-900 lg:sr-only dark:text-zinc-100">
               Importe de la línea {position}
             </span>
             <span className="text-base font-medium text-zinc-900 tabular-nums dark:text-zinc-50">
@@ -155,7 +155,7 @@ export function DocumentLineRow({
           </p>
         </div>
 
-        <div className="flex md:justify-end">
+        <div className="flex lg:justify-end">
           <button
             type="button"
             onClick={onRemove}
@@ -168,7 +168,7 @@ export function DocumentLineRow({
         </div>
 
         {line.errors.line && (
-          <p id={lineErrorId} className={`${errorTextClassName} md:col-span-full`}>
+          <p id={lineErrorId} className={`${errorTextClassName} lg:col-span-full`}>
             {line.errors.line.join(" ")}
           </p>
         )}

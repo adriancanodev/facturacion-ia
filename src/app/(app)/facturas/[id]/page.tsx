@@ -42,6 +42,8 @@ type InvoiceLineRow = Pick<
 const editLinkClassName =
   "inline-flex h-11 items-center justify-center rounded-full border border-zinc-300 px-5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100";
 
+const headerButtonWidthClassName = "w-full sm:w-auto";
+
 const linkClassName =
   "font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:text-zinc-50 dark:hover:text-zinc-300 dark:focus-visible:outline-zinc-100";
 
@@ -164,7 +166,7 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
                   ? `Editar el borrador de factura para ${client.name}`
                   : "Editar el borrador de factura"
               }
-              className={`${editLinkClassName} sm:ml-auto`}
+              className={`${editLinkClassName} ${headerButtonWidthClassName} sm:ml-auto`}
             >
               Editar
             </Link>
@@ -175,17 +177,20 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
               href={`/facturas/${invoice.id}/pdf`}
               download
               aria-label={`Descargar el PDF de la factura ${invoice.number}`}
-              className={`${editLinkClassName} sm:ml-auto`}
+              className={`${editLinkClassName} ${headerButtonWidthClassName} sm:ml-auto`}
             >
               Descargar PDF
             </a>
           )}
           {whatsAppShare && (
-            <ShareInvoiceButton {...whatsAppShare} className={editLinkClassName} />
+            <ShareInvoiceButton
+              {...whatsAppShare}
+              className={`${editLinkClassName} ${headerButtonWidthClassName}`}
+            />
           )}
         </div>
 
-        <dl className="grid gap-4 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
+        <dl className="grid grid-cols-1 gap-4 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-col gap-0.5">
             <dt className="text-zinc-600 dark:text-zinc-400">Cliente</dt>
             <dd className="break-words font-medium text-zinc-900 dark:text-zinc-50">

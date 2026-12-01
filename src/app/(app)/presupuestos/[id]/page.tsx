@@ -115,7 +115,7 @@ async function QuoteDetail({ params }: { params: PageProps<"/presupuestos/[id]">
           )}
         </div>
 
-        <dl className="grid gap-4 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
+        <dl className="grid grid-cols-1 gap-4 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-col gap-0.5">
             <dt className="text-zinc-600 dark:text-zinc-400">Cliente</dt>
             <dd className="break-words font-medium text-zinc-900 dark:text-zinc-50">
