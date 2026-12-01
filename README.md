@@ -89,7 +89,7 @@ Cada una está explicada en [`docs/ROADMAP.md`](docs/ROADMAP.md) con su identifi
 5. **Dinero en `numeric` y en céntimos enteros en TypeScript (D-B7, D-B14).** Sin coma flotante y con redondeo half-up en puntos definidos.
 6. **Lógica de negocio en un dominio puro con Vitest.** Totales, estados, validaciones, PDF, panel y WhatsApp viven en `src/lib/domain/`, sin React ni Supabase. El servidor recalcula siempre los totales (D-B14).
 7. **Seguridad en 3 capas (D-A6).** El proxy redirige, `requireUser()` (`getUser()`) protege cada Server Action y la RLS es la última barrera en todas las tablas.
-8. **PDF con `@react-pdf/renderer` desde los snapshots (D-B34, D-B35).** JavaScript puro en una función gratuita de Vercel, sin Chrome headless.
+8. **PDF con `@react-pdf/renderer` desde los snapshots (D-B30, D-B34, D-B35).** JavaScript puro en una función gratuita de Vercel, sin Chrome headless.
 9. **"Facturado" es la base imponible (D-B37).** El IVA no es un ingreso del autónomo; lo pendiente sí usa el total.
 10. **Web Share API con respaldo `wa.me` (D-B38, D-B39).** Comparte el PDF sin servidor, BD ni claves nuevas.
 
@@ -108,13 +108,14 @@ Cada una está explicada en [`docs/ROADMAP.md`](docs/ROADMAP.md) con su identifi
 | Zod                                                | ^4.6.7             |
 | `@react-pdf/renderer`                              | ^4.9.2             |
 | Vitest                                             | ^4.1.12            |
+| Playwright (`@playwright/test`, solo Chromium)     | ^1.65.1            |
 
 Despliegue en Vercel (funciones en `arn1`) y Supabase en `eu-north-1`.
 
 ```
 src/
   app/                 rutas (App Router); área privada en el route group (app)/
-  components/          UI por área: auth, clients, quotes, invoices, documents, dashboard, ui
+  components/          UI por área: app, auth, clients, quotes, invoices, documents, dashboard, ui
   lib/
     domain/            lógica de negocio pura (importes, estados, PDF, panel, WhatsApp)
     supabase/          clientes de servidor, navegador y proxy
@@ -126,6 +127,8 @@ supabase/
   config.toml
   migrations/          esquema versionado (SQL)
 tests/                 tests de Vitest (domain/ y components/)
+  e2e/                 tests e2e de Playwright
+playwright.config.ts   proyectos desktop y mobile (Pixel 7) y webServer
 docs/ROADMAP.md        features, estado y decisiones
 .claude/agents/        develop.md y testing.md
 ```
@@ -199,7 +202,16 @@ npm test            # 934 tests unitarios de Vitest
 npm run lint        # ESLint
 npx tsc --noEmit    # comprobación de tipos
 npm run build       # build de producción (lo mismo que ejecuta Vercel)
+npm run test:e2e    # 6 tests e2e de Playwright (5 de escritorio y 1 de móvil)
 ```
+
+Los e2e cubren el acceso demo, clientes, presupuesto → factura, el ciclo de la factura con el panel, PDF y WhatsApp, y el responsive en móvil (Pixel 7 emulado). Antes de lanzarlos:
+
+- La primera vez, instala el navegador con `npx playwright install chromium`.
+- Cada ejecución crea 6 usuarios demo reales en tu Supabase y los borra con "Salir". Supabase permite 30 registros anónimos por hora y por IP.
+- `webServer` hace build y start en el puerto 3000: cierra antes cualquier `npm run dev`.
+- Contra producción: `BASE_URL=https://facturacion-ia-five.vercel.app npm run test:e2e`.
+- `npx playwright show-report` abre el informe HTML de la última ejecución.
 
 Si cambias el esquema, `npm run types` regenera `src/types/database.ts`.
 
@@ -211,7 +223,6 @@ Si cambias el esquema, `npm run types` regenera `src/types/database.ts`.
 - **Descartado del alcance (D-D6):** el presupuesto generado con IA y la exportación a CSV. La única integración es WhatsApp, simulada con `wa.me` y sin la API de WhatsApp Business.
 - **Clientes:** solo NIF, NIE y CIF españoles (se valida el formato, no el dígito de control); sin clientes extranjeros ni borrado de clientes (D-B11, D-B12).
 - **Compartir el PDF en macOS:** se abre la hoja de compartir del sistema, y WhatsApp solo aparece si la app de escritorio tiene activada su extensión (WhatsApp Web no puede aparecer). Donde el navegador no permite compartir archivos, queda el enlace `wa.me` solo con texto.
-- **Tests e2e pendientes:** los flujos clave con Playwright (escritorio y móvil) son la siguiente subtarea de la Feature 8. Hoy hay 934 tests unitarios.
 
 ---
 
@@ -222,6 +233,8 @@ Si cambias el esquema, `npm run types` regenera `src/types/database.ts`.
 - **Filtros en `/facturas`** (`?estado=vencida`) para que las tarjetas del panel lleven a la lista filtrada.
 - **`check (btrim(address) <> '')`** en clientes y emisor, para impedir direcciones vacías insertadas por la API.
 - **Unificar lo duplicado** entre presupuestos y facturas en `components/documents/` (badge, tabla de líneas, resumen).
+- **Nombre accesible en las tarjetas del panel (`StatCard`)**, para localizarlas por rol en los tests e2e en lugar de por `dt`/`dd`.
+- **Objetivo táctil mayor en los enlaces de texto** ("Volver a…", "Editar" en las tarjetas), que hoy miden unos 20 px de alto.
 - **Hook `Stop` en Develop** que ejecute `tsc` y `lint` automáticamente al terminar cada encargo.
 
 ---
