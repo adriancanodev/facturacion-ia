@@ -2,7 +2,8 @@
 
 Documento vivo con **qué hay que construir, en qué estado está y qué decisiones se han tomado (y por qué)**.
 
-- El orquestador lo lee antes de planificar y lo actualiza al terminar cada tarea.
+- Documento vivo que el orquestador ha usado durante todo el desarrollo: lo lee antes de planificar y lo actualiza al terminar cada tarea.
+- Las decisiones (D-A, D-B, D-C, D-D) se citan desde el [README](../README.md); cada feature recoge lo que aprobó `testing` y sus mejoras posibles.
 - Leyenda: ✅ hecho · 🟡 en curso · ⏳ pendiente.
 
 ---
@@ -57,8 +58,8 @@ Requisitos:
     - **Por qué:** `@supabase/ssr` solo envía las cabeceras en la primera llamada a `setAll` y no repite cookies ya escritas en `request.cookies`, así que con una respuesta nueva por llamada se perdían.
   - Ruta pública: solo `/`.
   - Solo se redirigen peticiones GET/HEAD (ver D-A10).
-  - Pendiente: probar con una sesión real al terminar la 1.5. Excluir del `matcher` `robots.txt`, `sitemap.xml`, etc. cuando existan.
-- ✅ **1.5 Interfaz mínima** (aprobada por `testing` en la vuelta 1; falta la verificación manual de abajo). Build: `○ /` (estática) y `◐ /dashboard` (PPR). Solo los botones son componentes cliente (`src/components/auth/`). Observaciones para el panel definitivo: registrar el `code` si falla la lectura del perfil; el banner no necesita `role="status"`; los SVG de la plantilla en `public/` ya no se usan.
+  - Probado con una sesión real en la verificación manual de la Feature 1. Mejora posible: excluir del `matcher` `robots.txt`, `sitemap.xml`, etc. cuando existan.
+- ✅ **1.5 Interfaz mínima** (aprobada por `testing` en la vuelta 1 y verificada a mano por el usuario). Build: `○ /` (estática) y `◐ /dashboard` (PPR). Solo los botones son componentes cliente (`src/components/auth/`). Observaciones para el panel definitivo: registrar el `code` si falla la lectura del perfil; el banner no necesita `role="status"`; los SVG de la plantilla en `public/` ya no se usan.
   - **Portada `src/app/page.tsx`:**
     - qué es la app;
     - botón "Probar la demo" (`<form action={startDemo}>`), con estado de carga y mensaje de error mediante `useActionState` (ver D-A7);
@@ -78,7 +79,7 @@ Requisitos:
 - Alta, edición, listado y búsqueda (nombre, NIF/CIF, email). **Sin borrado** en el MVP (ver D-B11).
 - Campos: nombre, NIF/CIF (`tax_id`) y dirección obligatorios; email y teléfono opcionales (ver D-B12).
 - Ampliar `seed_demo_data()` con unos 5 clientes de ejemplo.
-- ✅ **2.1 Migración `clients`** (`20261125130237_clients.sql`) + ampliar `seed_demo_data()` con 5 clientes. Aprobada por `testing`, que la ensayó en un Postgres local desechable (RLS, sin delete/truncate, cascade y seed idempotente). ✅ Aplicada en remoto. Nota: los dos CIF de ejemplo (`B76543219`, `B87654328`) tienen el dígito de control mal calculado; se mantienen por decisión del usuario, ya que D-B12 no lo comprueba. Si algún día se valida, habrá que corregirlos en una migración nueva. Pendiente: regenerar los tipos (se hace al empezar la 2.2).
+- ✅ **2.1 Migración `clients`** (`20261125130237_clients.sql`) + ampliar `seed_demo_data()` con 5 clientes. Aprobada por `testing`, que la ensayó en un Postgres local desechable (RLS, sin delete/truncate, cascade y seed idempotente). ✅ Aplicada en remoto. Nota: los dos CIF de ejemplo (`B76543219`, `B87654328`) tienen el dígito de control mal calculado; se mantienen por decisión del usuario, ya que D-B12 no lo comprueba. Si algún día se valida, habrá que corregirlos en una migración nueva. Los tipos se regeneraron al empezar la 2.2.
 - ✅ **2.2 Dominio** (aprobada por `testing` en la vuelta 1):
   - tipos regenerados con el nuevo script `npm run types`;
   - Zod 4.6.7 y Vitest 4.1.12 (`vitest.config.mts`, `npm test`);
@@ -94,7 +95,7 @@ Requisitos:
   - Edición con `.bind(null, id)`: el id se valida como UUID (`.bind` no cifra) y 0 filas → "Cliente no encontrado".
   - `revalidatePath("/clientes", "layout")` antes del `redirect`, para invalidar la caché de atrás/adelante del router (ver D-C6).
   - Para la 2.4: el estado inicial del formulario de edición se construye desde la fila (`null` → `""`). Si se añade otro `unique` a `clients`, comprobar el nombre de la constraint en el `23505`.
-- ✅ **2.4 Interfaz** (aprobada por `testing` en la vuelta 1; falta la verificación manual):
+- ✅ **2.4 Interfaz** (aprobada por `testing` en la vuelta 1 y verificada a mano por el usuario, commit `cd87294`):
   - route group `src/app/(app)/` con un layout común (banner, cabecera con perfil + Salir y menú Panel · Clientes con enlace activo); `/dashboard` se ha movido dentro sin cambiar la URL (ver D-C7);
   - `/clientes`: búsqueda con `next/form` (GET `?q=`), tabla en escritorio y tarjetas en móvil, y estados vacío, sin resultados y error;
   - `/clientes/nuevo` y `/clientes/[id]/editar` con un `ClientForm` compartido; UUID validado antes de consultar y `notFound()` con `(app)/not-found.tsx` en español (con PPR la respuesta sale con 200 + `noindex`);
@@ -256,13 +257,8 @@ Requisitos:
 - **Responsive:** escritorio y móvil.
 - **Tests unitarios** del dominio con Vitest.
 - **Tests e2e** de los flujos clave en escritorio y móvil con Playwright. Cada test usa su propio usuario demo.
-- **README cuidado** (ver la sección 5) y despliegue final en Vercel.
-- **Subtareas:** ✅ 8.1 README en español para los evaluadores (demo https://facturacion-ia-five.vercel.app/, repo público y contacto; aprobado por `testing` en la vuelta 1, que verificó cada ruta, script, versión, botón, D-xx y el recorrido contra el seed) · ✅ 8.2 revisión responsive (aprobada por `testing` en la vuelta 1; revisión estática, pendiente la verificación del usuario con DevTools) · ✅ 8.3 e2e con Playwright (D-C9) · ⏳ retoque final del README y despliegue.
-- ✅ **8.3 E2E con Playwright** (D-C9; aprobada por `testing` en la vuelta 1; 6/6 en unos 28 s):
-  - `@playwright/test` 1.65 (solo Chromium); `playwright.config.ts` con los proyectos `desktop` y `mobile` (Pixel 7, `*.mobile.spec.ts`), `workers` 1, `retries` 0, `es-ES`/Madrid y `webServer` (build + start) solo si no hay `BASE_URL`; script `npm run test:e2e`;
-  - `tests/e2e/`: `access`, `clients`, `quote-to-invoice`, `invoice-lifecycle` (el pendiente del panel se compara en céntimos con el valor inicial), `invoice-pdf-whatsapp` (descarga real `%PDF-`, 404 del borrador y `href` de `wa.me`) y `responsive.mobile`. `helpers.ts` con `startDemo`/`endDemo` (`afterEach`, siempre se pulsa "Salir");
-  - 6 usuarios demo por ejecución. En Chromium headless no hay `navigator.share`, así que el flujo 5 es determinista;
-  - mejoras posibles: nombre accesible en `StatCard` (hoy el test localiza la tarjeta por `dt`/`dd`); `addInitScript` que quite `navigator.share` para poder usar `--headed`; esperar a que exista "Total" antes de leer el resumen en `invoice-lifecycle`.
+- **README cuidado** para los evaluadores y despliegue final en Vercel.
+- **Subtareas:** ✅ 8.1 README en español para los evaluadores (demo https://facturacion-ia-five.vercel.app/, repo público y contacto; aprobado por `testing` en la vuelta 1, que verificó cada ruta, script, versión, botón, D-xx y el recorrido contra el seed) · ✅ 8.2 revisión responsive (aprobada por `testing` en la vuelta 1; revisión estática con lista de comprobación en DevTools para el usuario) · ✅ 8.3 e2e con Playwright (D-C9) · ✅ 8.4 retoque final del README (aprobado por `testing` en la vuelta 1: e2e documentados, árbol, stack y D-B30) · ⏳ despliegue final (push y recorrido en producción, por parte del usuario).
 - ✅ **8.2 Responsive** (cálculo sobre 328 px útiles a 360 px):
   - navegación: `gap-4 sm:gap-6` (antes desbordaba: ~331 px frente a 328), `overflow-x-auto` contenido en el `ul`, `NavLink` desplaza la barra al enlace activo y el foco se dibuja por dentro (`-outline-offset-2`, necesario porque el `overflow` lo recortaba);
   - "Salir": `h-11 sm:h-10` (44 px en móvil);
@@ -270,6 +266,11 @@ Requisitos:
   - editor de líneas: la fila de columnas empieza en `lg` y no en `md` (a 768 px la descripción medía ~58 px); en `lg+` queda idéntico;
   - mejoras posibles: enlaces de texto con un objetivo táctil de ~20 px ("Volver a…", "Editar" en las tarjetas); la etiqueta "Importe de la línea N" ocupa dos líneas en la tarjeta; `globals.css` fuerza Arial e ignora Geist.
 
+- ✅ **8.3 E2E con Playwright** (D-C9; aprobada por `testing` en la vuelta 1; 6/6 en unos 28 s):
+  - `@playwright/test` 1.65 (solo Chromium); `playwright.config.ts` con los proyectos `desktop` y `mobile` (Pixel 7, `*.mobile.spec.ts`), `workers` 1, `retries` 0, `es-ES`/Madrid y `webServer` (build + start) solo si no hay `BASE_URL`; script `npm run test:e2e`;
+  - `tests/e2e/`: `access`, `clients`, `quote-to-invoice`, `invoice-lifecycle` (el pendiente del panel se compara en céntimos con el valor inicial), `invoice-pdf-whatsapp` (descarga real `%PDF-`, 404 del borrador y `href` de `wa.me`) y `responsive.mobile`. `helpers.ts` con `startDemo`/`endDemo` (`afterEach`, siempre se pulsa "Salir");
+  - 6 usuarios demo por ejecución. En Chromium headless no hay `navigator.share`, así que el flujo 5 es determinista;
+  - mejoras posibles: nombre accesible en `StatCard` (hoy el test localiza la tarjeta por `dt`/`dd`); `addInitScript` que quite `navigator.share` para poder usar `--headed`; esperar a que exista "Total" antes de leer el resumen en `invoice-lifecycle`.
 ---
 
 ## 3. Decisiones tomadas (y por qué)
@@ -444,41 +445,19 @@ Requisitos:
 
 ---
 
-## 4. Próximos pasos
-1. ⏳ **Piloto del sistema de agentes,** en una sesión nueva de Claude Code:
-   - preguntar el rol;
-   - pedir a `testing` una auditoría de la migración `demo_access` y de `src/lib/supabase/` contra las directrices;
-   - y/o un ciclo completo pequeño: añadir el script `npm run types` = `supabase gen types typescript --remote --schema public > src/types/database.ts`.
-2. ✅ Stash aplicado y **feature 1.3** terminada.
-3. ✅ **Feature 1.4: proxy.** ✅ **1.5: interfaz mínima.**
-4. ✅ `server-only` importado en `session.ts` (el build falla si un componente cliente lo importa) y regla `@typescript-eslint/no-unused-vars` con el patrón `^_` en `eslint.config.mjs` (el prefijo `_` = "no usado a propósito").
-5. ✅ **Verificación manual de la Feature 1** en local por el usuario (entrar, incógnito, dos ventanas, salir, usuario borrado sin bucle). Commit `605eb23` subido.
-6. ✅ **Feature 2 (Clientes)** terminada y verificada por el usuario (commit `cd87294`).
-8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
-9. ✅ **Feature 4 (Facturas)** terminada y verificada por el usuario (4.1 a 4.4c; último commit `3f70bdc`).
-10. ✅ **Feature 5 (PDF de factura)** terminada y verificada por el usuario (5.1 y 5.2; commit `1ca8954`).
-11. ✅ **Feature 6 (Panel)** terminada y verificada por el usuario (6.1 y 6.2; commit `b5ee28c`).
-12. ✅ **Feature 7 (WhatsApp)** terminada y verificada por el usuario (7.1 `5bc135d` y 7.2 `2f12789`).
-13. 🟡 **Feature 8 (Calidad y entrega):** 8.1 (README), 8.2 (responsive) y 8.3 (e2e) hechas; siguiente: retoque final del README y despliegue. Para el retoque final del README: actualizar la cifra de tests y quitar el aviso de e2e pendientes; documentar `npm run test:e2e` (6 usuarios por ejecución, límite de 30 por hora, `BASE_URL` para lanzarlos contra Vercel, `npx playwright install chromium`, no tener `next dev` abierto); añadir `app` a la lista de `components/`; citar D-B30 junto a D-B35 en la decisión del PDF.
-7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
+## 4. Estado final
 
----
+| Feature | Estado | Commit de cierre |
+|---|---|---|
+| 1 · Acceso demo | ✅ | `605eb23` |
+| 2 · Clientes | ✅ | `cd87294` |
+| 3 · Presupuestos | ✅ | `90dc0d1` |
+| 4 · Facturas | ✅ | `3f70bdc` |
+| 5 · PDF de factura | ✅ | `1ca8954` |
+| 6 · Panel | ✅ | `b5ee28c` |
+| 7 · WhatsApp | ✅ | `2f12789` |
+| 8 · Calidad y entrega | 🟡 | README, responsive y e2e hechos; falta el despliegue final (push y recorrido en producción) |
 
-## 5. Notas para el README (no olvidar)
-- **Cómo probarla:** URL pública + botón "Probar la demo". No hacen falta credenciales. La cuenta se borra al salir o en 24 h.
-- **Fuera de alcance:**
-  - facturas rectificativas;
-  - Verifactu/TicketBAI;
-  - envío por email;
-  - pagos parciales;
-  - facturación parcial de un presupuesto (hay un aviso de "próximamente", D-B25);
-  - facturas recurrentes;
-  - multiempresa.
-- **Integración simulada:** envío por WhatsApp con un enlace `wa.me` y el mensaje ya escrito (sin API de WhatsApp Business).
-- **Descartado del alcance:** el presupuesto con IA y la exportación a CSV (D-D6).
-- **Cómo se ha construido:** el sistema de agentes y el historial (D-D1).
-- **Mejoras posibles:** CAPTCHA en la demo, esquemas declarativos con Docker y un hook `Stop` en Develop que ejecute `tsc` y `lint`.
-- **Cómo ejecutarlo en local:**
-  - variables de `.env.example`;
-  - `npm run dev`;
-  - `npm run migration` para el esquema.
+- **Descartado del alcance:** presupuesto con IA y exportación a CSV (D-D6).
+- **Tests:** 934 unitarios (Vitest) y 6 e2e (Playwright: 5 en escritorio y 1 en móvil).
+- **Mejoras posibles:** cada feature lista las suyas; el README recoge las principales. Además, `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist.

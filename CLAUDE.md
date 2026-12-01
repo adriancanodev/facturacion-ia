@@ -29,16 +29,14 @@ Reglas de Next.js 16 para agentes (generadas por `next dev`, de obligado cumplim
 
 ### Estado actual
 - ✅ Vercel desplegado y público, funciones en la región `arn1`. Supabase en `eu-north-1`, con la CLI vinculada.
-- ✅ **Feature 1, acceso demo:** usuario anónimo + `seed_demo_data()`, Server Actions `startDemo`/`endDemo`, `requireUser()`, proxy con redirecciones, portada estática y `/dashboard` provisional (PPR).
+- ✅ **Feature 1, acceso demo:** usuario anónimo + `seed_demo_data()`, Server Actions `startDemo`/`endDemo`, `requireUser()`, proxy con redirecciones, portada estática.
 - ✅ **Feature 2, clientes:** tabla `clients` con RLS (sin borrado), validación NIF/NIE/CIF en el dominio (Zod + Vitest), Server Actions y UI en el route group `(app)` (listado con búsqueda segura, alta y edición).
 - ✅ **Feature 3, presupuestos:** dominio, migración, Server Actions e interfaz (listado, ficha, editor y modal de borrado).
 - ✅ **Feature 4, facturas:** numeración sin huecos y bloqueo tras emitir en la BD, snapshots de emisor y cliente, Server Actions, editor compartido con presupuestos (`components/documents/document-form/`), listado y ficha con Emitir/Cobrar/Borrar, y "Crear factura" desde un presupuesto aceptado.
 - ✅ **Feature 5, PDF de factura:** `@react-pdf/renderer` en el Route Handler `GET /facturas/[id]/pdf`, solo para emitidas y cobradas, leyendo los snapshots.
 - ✅ **Feature 6, panel:** `/dashboard` con facturado del mes y del año (base imponible), pendiente de cobro, vencidas y lista de vencidas; cálculo en el dominio.
-- 🟡 **Feature 7, WhatsApp:** en curso (ver `docs/ROADMAP.md`).
-- ⏳ **Pendiente:**
-  - responsive y tests e2e;
-  - README.
+- ✅ **Feature 7, WhatsApp:** enlace `wa.me` con el mensaje (o recordatorio si está vencida) y, donde el navegador lo permite, la Web Share API para compartir el PDF adjunto.
+- 🟡 **Feature 8, calidad y entrega:** README para evaluadores, revisión responsive y 6 e2e con Playwright hechos; falta el despliegue final.
 
 ## 2. Stack (versiones reales, ver `package.json`)
 
@@ -48,6 +46,8 @@ Reglas de Next.js 16 para agentes (generadas por `next dev`, de obligado cumplim
 | React | 19.3 |
 | Supabase | `@supabase/ssr` 0.12 y `@supabase/supabase-js` 2.x. CLI `supabase` 3.x como dependencia de desarrollo. Postgres 17. |
 | Estilos | Tailwind CSS 4 |
+| PDF | `@react-pdf/renderer` 4.9, en un Route Handler (runtime Node) |
+| Tests | Vitest 4 (unitarios del dominio) y Playwright 1.65 (e2e, solo Chromium) |
 | Lenguaje | TypeScript en modo `strict`, alias `@/*` → `src/*` |
 
 **Antes de usar una API de Next.js, lee su guía en `node_modules/next/dist/docs/`.** Tus conocimientos previos pueden estar desfasados. Antes de usar una librería, comprueba su versión en `package.json`.
@@ -68,7 +68,7 @@ src/
 supabase/
   config.toml          configuración de la CLI (Supabase local)
   migrations/          esquema versionado (SQL)
-tests/                 tests unitarios (Vitest) y e2e (Playwright)
+tests/                 domain/ y components/ (Vitest) · e2e/ (Playwright, ver playwright.config.ts)
 ```
 
 ### Reglas de arquitectura
@@ -109,6 +109,9 @@ tests/                 tests unitarios (Vitest) y e2e (Playwright)
 | `npm run build` | Build de producción (lo mismo que ejecuta Vercel) |
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Comprobación de tipos |
+| `npm test` | Tests unitarios de Vitest |
+| `npm run test:e2e` | Tests e2e de Playwright. **Crean 6 usuarios demo reales en el Supabase remoto** (límite de 30 por hora y por IP) y necesitan `npm run dev` parado. No se ejecutan sin necesidad. |
+| `npm run types` | Regenera `src/types/database.ts` desde el remoto |
 | `npm run migration` | Aplica las migraciones al Supabase remoto. **Solo lo ejecuta el usuario.** |
 | `npm run migration-list` | Migraciones locales frente a las remotas (solo lectura) |
 
