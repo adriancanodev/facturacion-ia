@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildInvoicePdfData,
+  invoicePdfFileName,
+  invoicePdfTitle,
   type InvoicePdfData,
   type InvoicePdfLineSource,
   type InvoicePdfSource,
@@ -432,5 +434,23 @@ describe("buildInvoicePdfData: errores", () => {
     expect(() =>
       buildInvoicePdfData(invoice({ issuer_snapshot: { ...ISSUER, phone: 600000000 } }), [LINE]),
     ).toThrow(/issuer_snapshot no válido/);
+  });
+});
+
+describe("invoicePdfFileName e invoicePdfTitle", () => {
+  it("construyen el nombre del archivo y el título a partir del número", () => {
+    expect(invoicePdfFileName("2026-0001")).toBe("factura-2026-0001.pdf");
+    expect(invoicePdfTitle("2026-0001")).toBe("Factura 2026-0001");
+  });
+
+  it("admiten números de cinco o más cifras", () => {
+    expect(invoicePdfFileName("2026-10000")).toBe("factura-2026-10000.pdf");
+    expect(invoicePdfTitle("2026-10000")).toBe("Factura 2026-10000");
+  });
+
+  it("coinciden con los que devuelve buildInvoicePdfData", () => {
+    const data = build();
+    expect(data.fileName).toBe(invoicePdfFileName(data.number));
+    expect(data.title).toBe(invoicePdfTitle(data.number));
   });
 });

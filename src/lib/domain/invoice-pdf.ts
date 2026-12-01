@@ -177,6 +177,14 @@ function normalizeNotes(notes: string | null): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+export function invoicePdfFileName(invoiceNumber: string): string {
+  return `factura-${invoiceNumber}.pdf`;
+}
+
+export function invoicePdfTitle(invoiceNumber: string): string {
+  return `Factura ${invoiceNumber}`;
+}
+
 export function buildInvoicePdfData(
   invoice: InvoicePdfSource,
   lines: readonly InvoicePdfLineSource[],
@@ -194,8 +202,8 @@ export function buildInvoicePdfData(
   return {
     ok: true,
     data: {
-      fileName: `factura-${number}.pdf`,
-      title: `Factura ${number}`,
+      fileName: invoicePdfFileName(number),
+      title: invoicePdfTitle(number),
       number,
       status,
       statusLabel: INVOICE_STATUS_LABELS[status],

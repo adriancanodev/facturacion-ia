@@ -4,11 +4,14 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { InvoiceActions } from "@/components/invoices/invoice-actions";
 import { InvoiceStatusBadge } from "@/components/invoices/invoice-status-badge";
+import { ShareInvoiceButton } from "@/components/invoices/share-invoice-button";
 import { requireUser } from "@/lib/auth/session";
 import { BUSINESS_TIME_ZONE, formatIsoDate, isoDateInTimeZone } from "@/lib/domain/date";
 import { hundredthsToCompactText, numericToHundredths } from "@/lib/domain/document-form";
 import { buildDocumentSummary, type DocumentSummary } from "@/lib/domain/document-summary";
 import { formatPaymentTermsDays, invoiceClientForDisplay } from "@/lib/domain/invoice-client";
+import { invoicePdfFileName, invoicePdfTitle } from "@/lib/domain/invoice-pdf";
+import { buildInvoiceShareLabels } from "@/lib/domain/invoice-share";
 import {
   invoiceDisplayStatus,
   isInvoiceDeletable,
@@ -16,7 +19,11 @@ import {
   nextInvoiceStatuses,
   parseInvoiceStatus,
 } from "@/lib/domain/invoice-status";
-import { buildInvoiceWhatsAppMessage, buildWhatsAppUrl } from "@/lib/domain/invoice-whatsapp";
+import {
+  buildInvoiceWhatsAppMessage,
+  buildWhatsAppUrl,
+  type InvoiceWhatsAppMessageInput,
+} from "@/lib/domain/invoice-whatsapp";
 import { formatCents } from "@/lib/domain/money";
 import {
   deleteInvoiceAction,
@@ -51,6 +58,26 @@ export default function InvoiceDetailPage({ params }: PageProps<"/facturas/[id]"
       </Suspense>
     </div>
   );
+}
+
+function buildWhatsAppShare(
+  invoiceId: string,
+  invoiceNumber: string,
+  messageInput: InvoiceWhatsAppMessageInput,
+) {
+  const message = buildInvoiceWhatsAppMessage(messageInput);
+  const labels = buildInvoiceShareLabels(invoiceNumber, messageInput.isOverdue);
+  return {
+    whatsAppHref: buildWhatsAppUrl(message),
+    linkText: labels.linkText,
+    ariaLabel: labels.linkAriaLabel,
+    shareText: labels.shareText,
+    shareAriaLabel: labels.shareAriaLabel,
+    pdfUrl: `/facturas/${invoiceId}/pdf`,
+    fileName: invoicePdfFileName(invoiceNumber),
+    title: invoicePdfTitle(invoiceNumber),
+    message,
+  };
 }
 
 async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["params"] }) {
@@ -101,23 +128,15 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
   const client = invoiceClientForDisplay(status, invoice.client_snapshot, invoice.clients);
   const isInvoiceOverdue = displayStatus === "overdue";
 
-  const whatsAppLink =
+  const whatsAppShare =
     status === "issued" && invoice.number !== null && invoice.due_date !== null && client
-      ? {
-          href: buildWhatsAppUrl(
-            buildInvoiceWhatsAppMessage({
-              invoiceNumber: invoice.number,
-              clientName: client.name,
-              formattedTotal: formatCents(summary.total),
-              formattedDueDate: formatIsoDate(invoice.due_date),
-              isOverdue: isInvoiceOverdue,
-            }),
-          ),
-          text: isInvoiceOverdue ? "Recordar pago por WhatsApp" : "Enviar por WhatsApp",
-          ariaLabel: isInvoiceOverdue
-            ? `Recordar el pago de la factura ${invoice.number} por WhatsApp (se abre en una pestaña nueva)`
-            : `Enviar la factura ${invoice.number} por WhatsApp (se abre en una pestaña nueva)`,
-        }
+      ? buildWhatsAppShare(invoice.id, invoice.number, {
+          invoiceNumber: invoice.number,
+          clientName: client.name,
+          formattedTotal: formatCents(summary.total),
+          formattedDueDate: formatIsoDate(invoice.due_date),
+          isOverdue: isInvoiceOverdue,
+        })
       : null;
 
   const next = nextInvoiceStatuses(status);
@@ -161,16 +180,8 @@ async function InvoiceDetail({ params }: { params: PageProps<"/facturas/[id]">["
               Descargar PDF
             </a>
           )}
-          {whatsAppLink && (
-            <a
-              href={whatsAppLink.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={whatsAppLink.ariaLabel}
-              className={editLinkClassName}
-            >
-              {whatsAppLink.text}
-            </a>
+          {whatsAppShare && (
+            <ShareInvoiceButton {...whatsAppShare} className={editLinkClassName} />
           )}
         </div>
 

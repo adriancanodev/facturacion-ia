@@ -218,9 +218,9 @@ Requisitos:
   - ficha: `<a href download>` "Descargar PDF" (no `<Link>`, para evitar el prefetch), solo en emitidas y cobradas;
   - mejoras posibles: en un caso límite, la cabecera de la tabla podría salir sin filas si los totales caen solos en una página nueva; e2e de la descarga cuando haya Playwright.
 
-### Feature 6 · Panel 🟡
+### Feature 6 · Panel ✅
 - Facturado en el mes y en el año (base imponible), pendiente de cobro y vencidas (total, con número de facturas), más una lista de hasta 5 facturas vencidas con enlace. Se suma en TS sobre las cabeceras (D-B36, D-B37).
-- **Subtareas:** ✅ 6.1 dominio (`buildDashboardSummary`) · ✅ 6.2 página `/dashboard` (sustituye a la provisional). Pendiente: la verificación manual del usuario.
+- **Subtareas:** ✅ 6.1 dominio (`buildDashboardSummary`) · ✅ 6.2 página `/dashboard` (sustituye a la provisional). Verificada a mano por el usuario (commit `b5ee28c`).
 - ✅ **6.1 Dominio del panel** (aprobada por `testing` en la vuelta 1; 859 tests, antes 804):
   - `dashboard-summary.ts`: `buildDashboardSummary(invoices, today)` → `{ billedThisMonth, billedThisYear, pending, overdue }`, cada uno con `{ cents, formatted, count }`, más `overdueList` (hasta 5, por `due_date` ascendente y luego año/secuencia; con `clientName`, `dueDate` formateada, `total` y `daysOverdueLabel`);
   - facturado = `subtotal` de las `issued` + `paid` con el mismo AAAA-MM o AAAA que hoy; pendiente y vencidas = `total` de las `issued` (de cualquier año); los borradores se ignoran. Reutiliza `isOverdue`;
@@ -235,21 +235,24 @@ Requisitos:
   - cifras con un seed creado el 01/12/2026, comprobadas por `testing` contra el SQL: mes 0,00 €; año 1.218,80 € (3); pendiente 937,09 € (2); vencidas 566,76 € (1, hace 10 días);
   - mejoras posibles: `error.tsx` en `(app)` (los datos corruptos muestran la página genérica de Next); filtros en `/facturas` (`?estado=vencida`) para los enlaces de las tarjetas.
 
-### Feature 7 · Presupuesto con IA ⏳
-- **Qué:** el usuario escribe texto libre (por ejemplo, "Para Acme: 3 horas de consultoría a 50 € y una licencia anual de 200 €"). La IA devuelve un **borrador** (cliente encontrado o propuesto, y líneas) que el usuario revisa antes de guardar. **La IA nunca guarda nada sola.**
-- **Gemini, plan gratuito,** llamado desde una Server Action. La clave va en una variable de entorno **del servidor** (sin `NEXT_PUBLIC_`).
-- **Salida estructurada en JSON validada con Zod. La IA solo extrae datos:** los totales los calcula el dominio.
-- **Detrás de una interfaz `AIProvider`** (`src/lib/ai/`), para poder cambiar de proveedor.
-- **Límite de uso:**
-  - por usuario: 10 al día (tabla `ai_usage` con incremento atómico), con un mensaje amable cuando se agota;
-  - **además, un tope global diario** (ver D-A4).
+### Feature 7 · Enviar factura por WhatsApp 🟡
+- Botón **"Enviar por WhatsApp"** en la ficha de una factura emitida: abre `https://wa.me/?text=…` con el mensaje ya escrito (número, cliente, importe y vencimiento). Si la factura está vencida, el texto es un **recordatorio de pago**.
+- **Sin número de teléfono:** el usuario elige el contacto en WhatsApp (D-B38). No se puede adjuntar ni enlazar el PDF: `wa.me` solo admite texto y la URL del PDF exige sesión.
+- La lógica (texto y URL codificada) es una función pura del dominio con tests, sin `IntegrationProvider` (D-D6).
+- ✅ **7.1 Dominio y enlace** (aprobada por `testing` en la vuelta 1; 912 tests, antes 897). Verificada a mano por el usuario (commit `5bc135d`):
+  - `invoice-whatsapp.ts`: `buildInvoiceWhatsAppMessage` (mensaje normal o recordatorio si está vencida; lanza un error con textos vacíos) y `buildWhatsAppUrl` (`https://wa.me/?text=` + `encodeURIComponent`). Hay tests de €, tildes, ñ, `& ? # + %`, saltos de línea, comillas y de la inyección `&phone=`;
+  - el formato `wa.me/?text=urlencodedtext` sale de la FAQ oficial "How to use click to chat" (whatsapp.com/faq/en/general/26000030);
+  - ficha: `<a target="_blank" rel="noopener noreferrer">` "Enviar por WhatsApp" / "Recordar pago por WhatsApp", solo si el estado guardado es `issued`. Es un Server Component, sin JavaScript en el cliente;
+  - mejoras posibles: que el dominio reciba céntimos y la fecha ISO y formatee él mismo; `aria-label` que empiece por el texto visible (WCAG 2.5.3; pasa lo mismo en "Descargar PDF").
+- ✅ **7.2 Compartir el PDF con la Web Share API** (D-B39; aprobada por `testing` en la vuelta 1; 934 tests, antes 912). Pendiente: la verificación del usuario en un móvil real (HTTPS):
+  - `components/invoices/share-invoice-button.tsx` (cliente): el render inicial es el enlace `wa.me` de la 7.1, sin hydration mismatch. Tras montar descarga el PDF y, si `canShare({ files })` lo acepta, cambia a un botón "Compartir factura" / "Recordar pago" que llama a `share({ files, text, title })` (el primer `await` del manejador). `AbortError` no hace nada; ante otro error vuelve al enlace con un aviso `role="alert"` y el foco en él;
+  - dominio: `invoice-share.ts` (`buildInvoiceShareLabels` e `isShareCancellation`) y `invoicePdfFileName`/`invoicePdfTitle` exportados desde `invoice-pdf.ts`;
+  - `aria-label` que empiezan por el texto visible (WCAG 2.5.3), también en el enlace;
+  - mejoras posibles: comprobar `Content-Type: application/pdf` antes de crear el `File` (con una redirección a HTML se compartiría un archivo corrupto); descargar el PDF solo cuando el botón entre en pantalla.
 
-### Feature 8 · Integraciones ⏳
-- **WhatsApp:** enlace `wa.me` con el mensaje ya escrito.
-- **Exportar a CSV:** Route Handler.
-- **Patrón de adaptadores `IntegrationProvider`** (`src/lib/integrations/`), preparado para APIs reales como Holded. En la demo están simuladas.
+### ~~Presupuesto con IA~~ y ~~Exportar a CSV~~ · descartadas (D-D6)
 
-### Feature 9 · Calidad y entrega ⏳
+### Feature 8 · Calidad y entrega ⏳
 - **Responsive:** escritorio y móvil.
 - **Tests unitarios** del dominio con Vitest.
 - **Tests e2e** de los flujos clave en escritorio y móvil con Playwright. Cada test usa su propio usuario demo.
@@ -269,7 +272,7 @@ Requisitos:
 - **D-A3 · "Confirm email" activado y "Allow new users to sign up" activado.**
   - **Por qué:** con la clave pública, cualquiera puede llamar a `/auth/v1/signup`. Con la confirmación activada, esas cuentas no pueden entrar. El SMTP gratuito solo envía al equipo, 2 emails por hora.
   - Si se desactivara, crearían cuentas **permanentes** que la limpieza no borra, porque solo borra las anónimas.
-- **D-A4 · Tope global diario de la IA, además del límite por usuario.**
+- **D-A4 · ~~Tope global diario de la IA, además del límite por usuario.~~** Obsoleta: la IA se descartó (D-D6).
   - **Por qué:** crear otro usuario demo reinicia el límite de 10 al día, y la cuota gratuita de Gemini es por proyecto.
 - **D-A5 · Abuso en la creación de usuarios:** el límite de Supabase de 30 registros anónimos por hora y por IP, más la limpieza de 24 h. El CAPTCHA (Turnstile) queda como mejora opcional, anotada en el README.
 - **D-A6 · Seguridad en capas:**
@@ -387,6 +390,13 @@ Requisitos:
 - **D-B37 · "Facturado" es la base imponible (sin IVA ni IRPF); "Pendiente de cobro" y "Vencidas" usan el total.**
   - **Por qué:** el IVA no es un ingreso del autónomo (se ingresa a Hacienda), y la base es lo que cuenta para el IRPF y el modelo 130. Lo pendiente sí es lo que el cliente tiene que pagar.
   - Alternativas descartadas: el total en todas las tarjetas (infla la facturación) o mostrar las dos cifras (más ruido).
+- **D-B38 · WhatsApp sin número de teléfono: `wa.me/?text=…`.**
+  - **Por qué:** los clientes no tienen teléfono en la BD. Añadirlo obligaría a una migración, a cambiar el formulario de clientes, el seed y los tipos. Sin número, WhatsApp se abre con el mensaje escrito y el usuario elige el contacto.
+  - Alternativa descartada: una columna `phone` opcional en `clients`.
+- **D-B39 · El PDF se comparte con la Web Share API (`navigator.share({ files, text })`), con `wa.me` como respaldo.**
+  - **Por qué:** `wa.me` solo admite texto. La Web Share API abre la hoja de compartir del sistema con el PDF adjunto, sin servidor nuevo, BD ni claves. Funciona en Safari (iOS y macOS), Edge y Chrome 128+; donde no exista, el botón sigue siendo el enlace `wa.me`.
+  - Riesgos a verificar en un móvil real: que WhatsApp conserve el texto junto al archivo, y la activación por gesto de usuario (por eso el PDF se descarga antes del clic).
+  - Alternativas descartadas: un enlace público firmado al PDF (secreto nuevo o Storage, expone la factura y caduca con la demo) y la API de WhatsApp Business (cuenta de Meta y tokens; no es gratuita ni simulada).
 
 ### C. Infraestructura
 - **D-C1 · Funciones de Vercel en `arn1` (Estocolmo)**, junto a Supabase (`eu-north-1`), fijadas en `vercel.json`.
@@ -413,6 +423,9 @@ Requisitos:
 - **D-D4 · Los encargos incluyen los helpers del dominio ya existentes del área que tocan.**
   - **Por qué:** en la 3.4b se creó `local-date.ts` sin saber que existía `date.ts` (los subagentes empiezan sin contexto). Se fusionaron.
 - **D-D5 · Antes de refactorizar algo sin commit, el usuario hace `git add`** para que `testing` tenga una referencia exacta con la que comparar.
+- **D-D6 · Alcance recortado por el usuario (01/12/2026): se eliminan el presupuesto con IA y la exportación a CSV, y se mantiene solo el envío por WhatsApp, sin el patrón `IntegrationProvider`.**
+  - **Por qué:** WhatsApp (`wa.me`) no necesita servicio externo, clave de API ni tablas nuevas. La IA exigía clave de Gemini en `.env` y en Vercel, la tabla `ai_usage` con límites (D-A4), un prompt y la validación de la salida. Con una sola integración simulada, una interfaz de adaptadores es sobreingeniería.
+  - Quedan obsoletas: D-A4 y las notas del README sobre Gemini y Holded.
 
 ---
 
@@ -429,7 +442,8 @@ Requisitos:
 8. ✅ **Feature 3 (Presupuestos)** terminada y verificada por el usuario (3.1-3.4c; el modal en el commit `90dc0d1`).
 9. ✅ **Feature 4 (Facturas)** terminada y verificada por el usuario (4.1 a 4.4c; último commit `3f70bdc`).
 10. ✅ **Feature 5 (PDF de factura)** terminada y verificada por el usuario (5.1 y 5.2; commit `1ca8954`).
-11. 🟡 **Feature 6 (Panel):** decisiones D-B36 y D-B37 tomadas; 6.1 (dominio) y 6.2 (página) hechas; pendiente la verificación manual del usuario.
+11. ✅ **Feature 6 (Panel)** terminada y verificada por el usuario (6.1 y 6.2; commit `b5ee28c`).
+12. 🟡 **Feature 7 (WhatsApp):** 7.1 verificada (commit `5bc135d`); 7.2 (compartir el PDF, D-B39) aprobada; pendiente la prueba del usuario en un móvil.
 7. ⏳ Diseño: `globals.css` conserva de la plantilla `font-family: Arial, Helvetica` y sobrescribe Geist; revisarlo cuando se haga el diseño definitivo.
 
 ---
@@ -444,8 +458,8 @@ Requisitos:
   - facturación parcial de un presupuesto (hay un aviso de "próximamente", D-B25);
   - facturas recurrentes;
   - multiempresa.
-- **Gemini, plan gratuito:** los datos pueden usarse para mejorar los productos de Google. En la demo solo hay datos ficticios.
-- **Integraciones simuladas** (WhatsApp `wa.me` y CSV reales; Holded preparado vía `IntegrationProvider`).
+- **Integración simulada:** envío por WhatsApp con un enlace `wa.me` y el mensaje ya escrito (sin API de WhatsApp Business).
+- **Descartado del alcance:** el presupuesto con IA y la exportación a CSV (D-D6).
 - **Cómo se ha construido:** el sistema de agentes y el historial (D-D1).
 - **Mejoras posibles:** CAPTCHA en la demo, esquemas declarativos con Docker y un hook `Stop` en Develop que ejecute `tsc` y `lint`.
 - **Cómo ejecutarlo en local:**
